@@ -21,6 +21,7 @@ import {
   Users,
   Calendar,
   BookOpen,
+  Info,
 } from 'lucide-react';
 import {
   AuditLog,
@@ -41,6 +42,7 @@ import { ReportsExportView } from './components/ReportsExportView';
 import { SystemGovernanceView } from './components/SystemGovernanceView';
 import { UserManagementView } from './components/UserManagementView';
 import { KodeSipdView } from './components/KodeSipdView';
+import { InformationView } from './components/InformationView';
 import { LoginView } from './components/LoginView';
 import { MatrixInputModal } from './components/MatrixInputModal';
 import { DashboardSkeleton } from './components/ui/SkeletonLoader';
@@ -606,6 +608,12 @@ export default function App() {
           },
         ]
       : []),
+    {
+      id: 'informasi',
+      label: 'Informasi',
+      shortLabel: 'Informasi',
+      icon: <Info className="w-5 h-5 shrink-0" />,
+    },
   ];
 
   const pageHeadingTitle = (() => {
@@ -618,6 +626,7 @@ export default function App() {
       if (activeTab === 'audit-log') return 'Riwayat';
       if (activeTab === 'kode-sipd') return 'Kode SIPD';
       if (activeTab === 'manajemen-user') return 'Manajemen User';
+      if (activeTab === 'informasi') return 'Informasi';
       return 'Dashboard';
     })();
 
@@ -1201,6 +1210,16 @@ export default function App() {
                   onUpdatePeriode={handleUpdatePeriodeSettings}
                   onCreateNewYear={handleCreateNewYear}
                   onResetDatabase={handleResetDatabase}
+                />
+              )}
+
+              {activeTab === 'informasi' && (
+                <InformationView
+                  userRole={userRole}
+                  activeOpd={activeOpd}
+                  activePeriode={activePeriode}
+                  userDisplayName={currentUser?.display_name || activeOpd.nama_opd}
+                  onShowToast={showToast}
                 />
               )}
             </motion.div>

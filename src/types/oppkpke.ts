@@ -188,6 +188,7 @@ export type NavTab =
   | 'manajemen-user'
   | 'pengaturan-periode'
   | 'audit-log'
+  | 'informasi'
   | 'struktur-db';
 
 export type ExportType =
