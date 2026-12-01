@@ -38,7 +38,7 @@ interface InformationViewProps {
 }
 
 const OFFICIAL_MANUAL_BOOK_PDF_PATH = '/assets/aistudio/manual_book_optimis_df9a3f0f.pdf';
-const STORAGE_KEY_CONTACTS = 'e_oppkpke_blora_contact_persons_v2';
+const STORAGE_KEY_CONTACTS = 'e_oppkpke_blora_contact_persons_v3';
 
 const DEFAULT_CONTACT_PERSONS: ContactPersonItem[] = [
   {
@@ -58,7 +58,7 @@ const DEFAULT_CONTACT_PERSONS: ContactPersonItem[] = [
     kategori_cp: 'CP App OPTIMIS',
     nama: 'Febri',
     jabatan: 'Contact Person Aplikasi OPTIMIS',
-    bidang: 'Bapperida Kabupaten Blora',
+    bidang: 'Dinsos PPPA Kabupaten Blora',
     whatsapp: '6281266549200',
     whatsapp_display: '0812-6654-9200',
     jam_layanan: 'Senin – Jumat (Jam Kerja)',
