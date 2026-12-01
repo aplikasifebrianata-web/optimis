@@ -27,7 +27,7 @@ import {
   UserRole,
 } from '../types/oppkpke';
 import { STRATEGI_OPPKPKE_LIST } from '../data/bloraSeedData';
-import { formatNumber, formatRupiah } from '../utils/formatters';
+import { formatDateTimeID, formatNumber, formatRupiah } from '../utils/formatters';
 import {
   downloadAdminImportTemplate,
   EXCEL_TEMPLATE_COLUMNS_SPEC,
@@ -82,6 +82,38 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const getLatestInstansiInputIso = (r: EnrichedMatrixRow, sem: 1 | 2): string => {
+    const activeSem = sem === 1 ? r.sem1 : r.sem2;
+    const candidates: string[] = [];
+    if (activeSem.submitted_at) candidates.push(activeSem.submitted_at);
+    if (
+      activeSem.status_verifikasi !== 'Belum Diisi' &&
+      activeSem.updated_at &&
+      activeSem.updated_at !== activeSem.verified_at
+    ) {
+      candidates.push(activeSem.updated_at);
+    }
+    if (r.updated_at) candidates.push(r.updated_at);
+    if (r.created_at) candidates.push(r.created_at);
+
+    let bestIso = '';
+    let bestMs = 0;
+    for (const iso of candidates) {
+      const ms = Date.parse(iso);
+      if (!Number.isNaN(ms) && ms > bestMs) {
+        bestMs = ms;
+        bestIso = iso;
+      }
+    }
+    return bestIso;
+  };
+
+  const getLatestInstansiInputTime = (r: EnrichedMatrixRow, sem: 1 | 2): number => {
+    const iso = getLatestInstansiInputIso(r, sem);
+    const ms = Date.parse(iso);
+    return Number.isNaN(ms) ? 0 : ms;
+  };
+
   const filteredRows = useMemo(() => {
     const filtered = rows.filter((r) => {
       if (userRole === 'ADMIN' && selectedOpdFilter !== 'ALL' && r.opd_id !== selectedOpdFilter) {
@@ -122,6 +154,18 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
 
     return [...filtered].sort((a, b) => {
       switch (sortBy) {
+        case 'date_desc':
+          return (
+            getLatestInstansiInputTime(b, selectedSemester) -
+              getLatestInstansiInputTime(a, selectedSemester) ||
+            a.nama_opd.localeCompare(b.nama_opd, 'id')
+          );
+        case 'date_asc':
+          return (
+            getLatestInstansiInputTime(a, selectedSemester) -
+              getLatestInstansiInputTime(b, selectedSemester) ||
+            a.nama_opd.localeCompare(b.nama_opd, 'id')
+          );
         case 'opd_asc':
           return (
             a.nama_opd.localeCompare(b.nama_opd, 'id') ||
@@ -360,6 +404,8 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                 aria-label="Sort By Data Matriks"
                 className="w-full h-10 pl-8 pr-3 text-xs font-semibold text-slate-800 bg-[#F8FAFF] border border-blue-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB] cursor-pointer"
               >
+                <option value="date_desc">Sort By: Tanggal Pengisian (Terbaru)</option>
+                <option value="date_asc">Sort By: Tanggal Pengisian (Terlama)</option>
                 <option value="opd_asc">Sort By: Nama OPD (A – Z)</option>
                 <option value="opd_desc">Sort By: Nama OPD (Z – A)</option>
                 <option value="kode_asc">Sort By: Kode Rekening (Terkecil)</option>
@@ -657,6 +703,17 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                               style={{ width: `${Math.max(5, row.completion_percentage ?? 0)}%` }}
                             />
                           </div>
+                          {(() => {
+                            const latestIso = getLatestInstansiInputIso(row, selectedSemester);
+                            return latestIso ? (
+                              <span
+                                className="text-[10px] text-slate-400 font-medium leading-tight"
+                                title="Waktu pengisian / pembaruan instansi terbaru"
+                              >
+                                {formatDateTimeID(latestIso)}
+                              </span>
+                            ) : null;
+                          })()}
                         </div>
                       </td>
 

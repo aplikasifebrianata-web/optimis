@@ -80,6 +80,38 @@ export const VerificationView: React.FC<VerificationViewProps> = ({
   >('Terverifikasi');
   const [catatanInput, setCatatanInput] = useState('');
 
+  const getLatestInstansiInputIso = (r: EnrichedMatrixRow, sem: 1 | 2): string => {
+    const activeSem = sem === 1 ? r.sem1 : r.sem2;
+    const candidates: string[] = [];
+    if (activeSem.submitted_at) candidates.push(activeSem.submitted_at);
+    if (
+      activeSem.status_verifikasi !== 'Belum Diisi' &&
+      activeSem.updated_at &&
+      activeSem.updated_at !== activeSem.verified_at
+    ) {
+      candidates.push(activeSem.updated_at);
+    }
+    if (r.updated_at) candidates.push(r.updated_at);
+    if (r.created_at) candidates.push(r.created_at);
+
+    let bestIso = '';
+    let bestMs = 0;
+    for (const iso of candidates) {
+      const ms = Date.parse(iso);
+      if (!Number.isNaN(ms) && ms > bestMs) {
+        bestMs = ms;
+        bestIso = iso;
+      }
+    }
+    return bestIso;
+  };
+
+  const getLatestInstansiInputTime = (r: EnrichedMatrixRow, sem: 1 | 2): number => {
+    const iso = getLatestInstansiInputIso(r, sem);
+    const ms = Date.parse(iso);
+    return Number.isNaN(ms) ? 0 : ms;
+  };
+
   const filteredRows = useMemo(() => {
     const filtered = rows.filter((r) => {
       if (opdFilter !== 'ALL' && r.opd_id !== opdFilter) return false;
@@ -101,7 +133,8 @@ export const VerificationView: React.FC<VerificationViewProps> = ({
       return true;
     });
 
-    const getStatusPriority = (status: string) => {
+    const getStatusPriority = (status: string, completionPct: number) => {
+      if (status === 'Menunggu Verifikasi' && completionPct === 100) return 0;
       if (status === 'Menunggu Verifikasi') return 1;
       if (status === 'Perlu Perbaikan') return 2;
       if (status === 'Draft') return 3;
@@ -124,10 +157,35 @@ export const VerificationView: React.FC<VerificationViewProps> = ({
       switch (sortBy) {
         case 'prioritas_verifikasi':
           return (
-            getStatusPriority(semA.status_verifikasi) -
-              getStatusPriority(semB.status_verifikasi) ||
+            getStatusPriority(semA.status_verifikasi, a.completion_percentage ?? 0) -
+              getStatusPriority(semB.status_verifikasi, b.completion_percentage ?? 0) ||
+            getLatestInstansiInputTime(b, selectedSemester) -
+              getLatestInstansiInputTime(a, selectedSemester) ||
             a.nama_opd.localeCompare(b.nama_opd, 'id') ||
             a.kode.localeCompare(b.kode, 'id', { numeric: true })
+          );
+        case 'date_desc':
+          return (
+            getLatestInstansiInputTime(b, selectedSemester) -
+              getLatestInstansiInputTime(a, selectedSemester) ||
+            a.nama_opd.localeCompare(b.nama_opd, 'id')
+          );
+        case 'date_asc':
+          return (
+            getLatestInstansiInputTime(a, selectedSemester) -
+              getLatestInstansiInputTime(b, selectedSemester) ||
+            a.nama_opd.localeCompare(b.nama_opd, 'id')
+          );
+        case 'kelengkapan_desc':
+          return (
+            (b.completion_percentage ?? 0) - (a.completion_percentage ?? 0) ||
+            getLatestInstansiInputTime(b, selectedSemester) -
+              getLatestInstansiInputTime(a, selectedSemester)
+          );
+        case 'kelengkapan_asc':
+          return (
+            (a.completion_percentage ?? 0) - (b.completion_percentage ?? 0) ||
+            a.nama_opd.localeCompare(b.nama_opd, 'id')
           );
         case 'opd_asc':
           return (
@@ -164,11 +222,17 @@ export const VerificationView: React.FC<VerificationViewProps> = ({
   // Statistik Verifikasi sesuai Tahun & Semester yang dipilih di awal
   const counts = useMemo(() => {
     const getSem = (r: EnrichedMatrixRow) => (selectedSemester === 1 ? r.sem1 : r.sem2);
+    const pendingRows = rows.filter(
+      (r) => getSem(r).status_verifikasi === 'Menunggu Verifikasi'
+    );
+    const readyToVerify = pendingRows.filter(
+      (r) => (r.completion_percentage ?? 0) === 100
+    ).length;
     return {
       total: rows.length,
       verified: rows.filter((r) => getSem(r).status_verifikasi === 'Terverifikasi').length,
-      pending: rows.filter((r) => getSem(r).status_verifikasi === 'Menunggu Verifikasi')
-        .length,
+      pending: pendingRows.length,
+      readyToVerify,
       revision: rows.filter((r) => getSem(r).status_verifikasi === 'Perlu Perbaikan')
         .length,
       draftOrEmpty: rows.filter(
@@ -249,10 +313,12 @@ export const VerificationView: React.FC<VerificationViewProps> = ({
           </h1>
           <p className="text-xs text-slate-500 max-w-3xl leading-relaxed">
             Menampilkan data verifikasi sesuai <strong>Tahun {activePeriode.tahun}</strong> dan{' '}
-            <strong>Semester {selectedSemester}</strong> yang dipilih di awal. Pilih keputusan{' '}
-            <strong className="text-emerald-700">Verifikasi</strong> atau{' '}
-            <strong className="text-amber-700">Perlu Perbaikan</strong> beserta keterangannya. Data yang berstatus{' '}
-            <strong className="text-emerald-700">Terverifikasi</strong> otomatis terkunci sehingga OPD tidak dapat mengubah data tersebut.
+            <strong>Semester {selectedSemester}</strong>. Tombol aksi{' '}
+            <strong className="text-emerald-700">Verifikasi</strong> dan{' '}
+            <strong className="text-amber-700">Perlu Perbaikan</strong> muncul otomatis jika instansi sudah{' '}
+            <strong className="text-sky-700">Kirim (Menunggu Verifikasi)</strong> dan progres pengisian lengkap{' '}
+            <strong className="text-emerald-700">100%</strong>. Data berstatus{' '}
+            <strong className="text-emerald-700">Terverifikasi</strong> otomatis terkunci bagi OPD.
           </p>
         </div>
 
@@ -313,7 +379,9 @@ export const VerificationView: React.FC<VerificationViewProps> = ({
             <p className="text-2xl font-bold font-mono-tabular text-sky-700 mt-1">
               {counts.pending}
             </p>
-            <p className="text-[11px] text-slate-400 mt-0.5">Siap diperiksa Admin</p>
+            <p className="text-[11px] text-sky-700/80 mt-0.5 font-medium">
+              {counts.readyToVerify} siap diverifikasi (lengkap 100%)
+            </p>
           </div>
           <div className="w-11 h-11 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center">
             <Clock className="w-5 h-5" />
@@ -387,6 +455,10 @@ export const VerificationView: React.FC<VerificationViewProps> = ({
             className="w-full h-10 pl-8 pr-3 text-xs font-semibold text-slate-800 bg-[#F8FAFF] border border-blue-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB] cursor-pointer"
           >
             <option value="prioritas_verifikasi">Sort By: Prioritas Verifikasi</option>
+            <option value="date_desc">Sort By: Tanggal Pengisian (Terbaru)</option>
+            <option value="date_asc">Sort By: Tanggal Pengisian (Terlama)</option>
+            <option value="kelengkapan_desc">Sort By: Progres Pengisian (100% – 0%)</option>
+            <option value="kelengkapan_asc">Sort By: Progres Pengisian (0% – 100%)</option>
             <option value="opd_asc">Sort By: Nama OPD (A – Z)</option>
             <option value="opd_desc">Sort By: Nama OPD (Z – A)</option>
             <option value="kode_asc">Sort By: Kode Rekening (Terkecil)</option>
@@ -418,7 +490,12 @@ export const VerificationView: React.FC<VerificationViewProps> = ({
               selectedSemester === 1
                 ? row.persentase_realisasi_sem1
                 : row.persentase_realisasi_sem2;
+            const completionPct = row.completion_percentage ?? 0;
             const isVerified = activeSem.status_verifikasi === 'Terverifikasi';
+            const isSudahKirim = activeSem.status_verifikasi === 'Menunggu Verifikasi';
+            const isLengkap100 = completionPct === 100;
+            const canVerifyAction = isSudahKirim && isLengkap100;
+            const latestInputIso = getLatestInstansiInputIso(row, selectedSemester);
 
             return (
               <div
@@ -469,7 +546,19 @@ export const VerificationView: React.FC<VerificationViewProps> = ({
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2 self-start lg:self-center shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 self-start lg:self-center shrink-0">
+                    {latestInputIso && (
+                      <span
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-600 text-[11px] font-medium"
+                        title="Waktu pengisian / pembaruan terbaru dari instansi"
+                      >
+                        <Clock className="w-3.5 h-3.5 text-slate-400" />
+                        <span>
+                          {activeSem.submitted_at ? 'Dikirim: ' : 'Pengisian: '}
+                          {formatDateTimeID(latestInputIso)}
+                        </span>
+                      </span>
+                    )}
                     {isVerified && (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
                         <Lock className="w-3.5 h-3.5 text-emerald-600" />
@@ -497,7 +586,7 @@ export const VerificationView: React.FC<VerificationViewProps> = ({
                       : 'bg-[#F8FAFF] border-slate-200/80'
                   }`}
                 >
-                  <div className="space-y-2 flex-1">
+                  <div className="space-y-2.5 flex-1">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <span className="text-xs font-bold text-slate-900">
                         Realisasi Semester {selectedSemester} (
@@ -521,6 +610,47 @@ export const VerificationView: React.FC<VerificationViewProps> = ({
                       </div>
                     </div>
 
+                    {/* Progres Pengisian Instansi */}
+                    <div className="p-2.5 rounded-xl bg-white/90 border border-slate-200/70 max-w-md space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="font-semibold text-slate-600">
+                          Progres Pengisian Instansi
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono-tabular font-bold text-slate-900">
+                            {completionPct}%
+                          </span>
+                          <span
+                            className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
+                              isLengkap100
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : completionPct >= 60
+                                ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                : 'bg-amber-50 text-amber-700 border border-amber-200'
+                            }`}
+                          >
+                            {isLengkap100
+                              ? 'Lengkap 100%'
+                              : completionPct >= 60
+                              ? 'Proses'
+                              : 'Belum Lengkap'}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            isLengkap100
+                              ? 'bg-emerald-500'
+                              : completionPct >= 60
+                              ? 'bg-gradient-to-r from-blue-500 to-indigo-600'
+                              : 'bg-amber-500'
+                          }`}
+                          style={{ width: `${Math.max(4, completionPct)}%` }}
+                        />
+                      </div>
+                    </div>
+
                     {activeSem.catatan_verifikator && (
                       <div className="text-xs text-slate-700 bg-white p-3 rounded-xl border border-slate-200/80 flex items-start gap-2">
                         <MessageSquareText className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
@@ -541,10 +671,33 @@ export const VerificationView: React.FC<VerificationViewProps> = ({
                     )}
                   </div>
 
-                  {/* Pilihan Tombol Aksi Verifikasi & Perlu Perbaikan */}
+                  {/* Pilihan Tombol Aksi Verifikasi & Perlu Perbaikan (Hanya muncul jika instansi sudah kirim & lengkap 100%) */}
                   {userRole === 'ADMIN' && (
                     <div className="flex flex-wrap items-center gap-2.5 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-200/60">
-                      {!isVerified ? (
+                      {isVerified ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openVerificationModal(row, selectedSemester, 'Terverifikasi')
+                            }
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-emerald-800 bg-white border border-emerald-200 hover:bg-emerald-50 rounded-xl transition-colors cursor-pointer"
+                          >
+                            <MessageSquareText className="w-3.5 h-3.5" />
+                            <span>Ubah Keterangan</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openVerificationModal(row, selectedSemester, 'Perlu Perbaikan')
+                            }
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 hover:bg-amber-100 rounded-xl transition-colors cursor-pointer"
+                          >
+                            <Unlock className="w-3.5 h-3.5" />
+                            <span>Perlu Perbaikan (Buka Kunci OPD)</span>
+                          </button>
+                        </>
+                      ) : canVerifyAction ? (
                         <>
                           <button
                             type="button"
@@ -568,28 +721,18 @@ export const VerificationView: React.FC<VerificationViewProps> = ({
                           </button>
                         </>
                       ) : (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              openVerificationModal(row, selectedSemester, 'Terverifikasi')
-                            }
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-emerald-800 bg-white border border-emerald-200 hover:bg-emerald-50 rounded-xl transition-colors cursor-pointer"
-                          >
-                            <MessageSquareText className="w-3.5 h-3.5" />
-                            <span>Ubah Keterangan</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              openVerificationModal(row, selectedSemester, 'Perlu Perbaikan')
-                            }
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 hover:bg-amber-100 rounded-xl transition-colors cursor-pointer"
-                          >
-                            <Unlock className="w-3.5 h-3.5" />
-                            <span>Perlu Perbaikan (Buka Kunci OPD)</span>
-                          </button>
-                        </>
+                        <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100/90 border border-slate-200 text-slate-600 text-[11px] font-semibold max-w-xs">
+                          <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          <span>
+                            {activeSem.status_verifikasi === 'Perlu Perbaikan'
+                              ? `Menunggu instansi memperbaiki & kirim ulang (${completionPct}%)`
+                              : isSudahKirim && !isLengkap100
+                              ? `Sudah dikirim, menunggu kelengkapan 100% (saat ini ${completionPct}%)`
+                              : isLengkap100
+                              ? 'Pengisian 100%, menunggu instansi klik Kirim'
+                              : `Belum dikirim & progres ${completionPct}% (wajib kirim & 100%)`}
+                          </span>
+                        </div>
                       )}
                     </div>
                   )}

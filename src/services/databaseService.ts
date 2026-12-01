@@ -1980,19 +1980,40 @@ export class DatabaseService {
       const hasAktivitas = Boolean(
         m.aktivitas_real_langsung.trim() ||
           m.aktivitas_real_tidak_langsung.trim() ||
-          m.aktivitas_real_penunjang.trim()
+          m.aktivitas_real_penunjang.trim() ||
+          (m.aktivitas_real_langsung_sem2 && m.aktivitas_real_langsung_sem2.trim()) ||
+          (m.aktivitas_real_tidak_langsung_sem2 && m.aktivitas_real_tidak_langsung_sem2.trim()) ||
+          (m.aktivitas_real_penunjang_sem2 && m.aktivitas_real_penunjang_sem2.trim())
       );
 
       let filledScore = 0;
       if (m.kode.trim() && m.sub_kegiatan.trim()) filledScore += 1;
       if (hasAktivitas) filledScore += 1;
-      if (m.alokasi_anggaran > 0) filledScore += 1;
-      if (m.sumber_pembiayaan.trim()) filledScore += 1;
-      if (m.sifat_bantuan) filledScore += 1;
-      if (m.jumlah_sasaran > 0 || (m.keterangan_sasaran && m.keterangan_sasaran.trim())) {
+      if (alokasi > 0 || alokasiPerubahan > 0) filledScore += 1;
+      if (
+        m.sumber_pembiayaan.trim() ||
+        (m.sumber_pembiayaan_perubahan && m.sumber_pembiayaan_perubahan.trim())
+      ) {
         filledScore += 1;
       }
-      if (m.besaran_manfaat.trim() && m.jenis_bantuan.trim()) filledScore += 1;
+      if (m.sifat_bantuan || m.sifat_bantuan_sem2) filledScore += 1;
+      if (
+        m.jumlah_sasaran > 0 ||
+        (m.keterangan_sasaran && m.keterangan_sasaran.trim()) ||
+        (Number(m.jumlah_sasaran_sem2) || 0) > 0 ||
+        (m.keterangan_sasaran_sem2 && m.keterangan_sasaran_sem2.trim())
+      ) {
+        filledScore += 1;
+      }
+      if (
+        (m.besaran_manfaat.trim() && m.jenis_bantuan.trim()) ||
+        (m.besaran_manfaat_sem2 &&
+          m.besaran_manfaat_sem2.trim() &&
+          m.jenis_bantuan_sem2 &&
+          m.jenis_bantuan_sem2.trim())
+      ) {
+        filledScore += 1;
+      }
       if (
         sem1.realisasi >= 0 &&
         (sem1.status_verifikasi !== 'Belum Diisi' ||
