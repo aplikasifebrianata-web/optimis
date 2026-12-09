@@ -25,16 +25,15 @@ import {
   ArrowRight,
   PieChart as PieChartIcon,
   Landmark,
-  Calendar,
-  LayoutGrid,
   Plus,
   FileText,
   CheckCircle2,
   AlertCircle,
   Upload,
-  BarChart3,
   Edit3,
   Lock,
+  ShieldCheck,
+  Gauge,
 } from 'lucide-react';
 import {
   AuditLog,
@@ -45,10 +44,9 @@ import {
   UserRole,
 } from '../types/oppkpke';
 import { AnimatedCounter } from './ui/AnimatedCounter';
-import { BloraShieldLogo, CardWaveDecoration, HeroGovBuildingArt } from './ui/BloraVisuals';
+import { HeroGovBuildingArt } from './ui/BloraVisuals';
 import {
   formatDateTimeID,
-  formatNumber,
   formatRupiah,
   formatRupiahCompact,
 } from '../utils/formatters';
@@ -61,6 +59,7 @@ interface DashboardViewProps {
   activePeriode: PeriodePelaporan;
   userRole: UserRole;
   activeOpd: OPD;
+  userDisplayName?: string;
   auditLogs: AuditLog[];
   selectedSemesterFilter: 'S1' | 'S2' | 'TAHUNAN';
   onChangeSemesterFilter: (sem: 'S1' | 'S2' | 'TAHUNAN') => void;
@@ -72,25 +71,37 @@ interface DashboardViewProps {
 export const DashboardView: React.FC<DashboardViewProps> = ({
   rows,
   allRowsForRecap,
-  allOpds,
-  periodes,
   activePeriode,
   userRole,
   activeOpd,
+  userDisplayName,
   auditLogs,
   selectedSemesterFilter,
-  onChangeSemesterFilter,
-  onChangePeriode,
   onOpenInputModal,
   onNavigateTab,
 }) => {
   const [chartTab, setChartTab] = useState<
     'tren' | 'opd' | 'semester' | 'strategi' | 'verifikasi'
   >('tren');
+  const [sidePanelTab, setSidePanelTab] = useState<'distribusi' | 'aktivitas'>('distribusi');
+
+  const timeGreeting = useMemo(() => {
+    const hour = new Date().getHours();
+    if (hour < 11) return 'Selamat Pagi';
+    if (hour < 15) return 'Selamat Siang';
+    if (hour < 18) return 'Selamat Sore';
+    return 'Selamat Malam';
+  }, []);
 
   // Statistik Utama berdasarkan filter semester aktif
   const stats = useMemo(() => {
-    const totalAlokasi = rows.reduce((acc, r) => acc + (r.alokasi_anggaran || 0), 0);
+    const totalAlokasi = rows.reduce((acc, r) => {
+      const pagu =
+        (Number(r.alokasi_anggaran_perubahan) || 0) > 0
+          ? Number(r.alokasi_anggaran_perubahan) || 0
+          : Number(r.alokasi_anggaran) || 0;
+      return acc + pagu;
+    }, 0);
     const totalSasaran = rows.reduce((acc, r) => acc + (r.jumlah_sasaran || 0), 0);
     const totalSem1 = rows.reduce((acc, r) => acc + (r.sem1.realisasi || 0), 0);
     const totalSem2 = rows.reduce((acc, r) => acc + (r.sem2.realisasi || 0), 0);
@@ -100,11 +111,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       selectedSemesterFilter === 'S1'
         ? totalSem1
         : selectedSemesterFilter === 'S2'
-        ? totalSem2
+        ? totalTahunan
         : totalTahunan;
 
     const persentaseAktif =
       totalAlokasi > 0 ? (activeRealisasi / totalAlokasi) * 100 : 0;
+
+    const sisaPagu = Math.max(0, totalAlokasi - activeRealisasi);
 
     const verifiedCount = rows.filter((r) => {
       if (selectedSemesterFilter === 'S1') {
@@ -129,6 +142,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       totalSem2,
       totalTahunan,
       activeRealisasi,
+      sisaPagu,
       persentaseAktif,
       verifiedCount,
       verifiedPct,
@@ -136,7 +150,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     };
   }, [rows, selectedSemesterFilter]);
 
-  // Data Kurva Tren Overview (Jan - Jun / Jul - Des) murni dari data aktual (0 jika data 0)
+  // Data Kurva Tren Overview (Jan - Jun / Jul - Des)
   const trendData = useMemo(() => {
     const pct = Number(Math.max(0, stats.persentaseAktif).toFixed(1));
     const hasData = rows.length > 0 && pct > 0;
@@ -254,7 +268,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     }));
   }, [rows]);
 
-  // Data Donut Chart "Distribusi Data" murni dari data aktual (0% jika data kosong)
+  // Data Donut Chart "Distribusi Data" bernuansa Forest Emerald / Teal / Amber
   const distributionData = useMemo(() => {
     const getRowValue = (r: EnrichedMatrixRow) =>
       selectedSemesterFilter === 'S1'
@@ -274,7 +288,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       .reduce((a, b) => a + getRowValue(b), 0);
     let total = s1 + s2 + s3;
 
-    // Apabila realisasi masih 0 namun ada alokasi anggaran, hitung distribusi dari alokasi
     if (total === 0 && rows.length > 0) {
       s1 = rows
         .filter((r) => r.strategi.startsWith('1.'))
@@ -290,9 +303,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
     if (total === 0) {
       return [
-        { name: 'Beban Pengeluaran (OPD)', value: 0, color: '#2563EB' },
-        { name: 'Pendapatan Masyarakat', value: 0, color: '#10B981' },
-        { name: 'Kantong Kemiskinan', value: 0, color: '#F59E0B' },
+        { name: 'Beban Pengeluaran (OPD)', value: 0, color: '#059669' },
+        { name: 'Pendapatan Masyarakat', value: 0, color: '#0D9488' },
+        { name: 'Kantong Kemiskinan', value: 0, color: '#D97706' },
       ];
     }
 
@@ -301,9 +314,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const p3 = Math.max(0, 100 - p1 - p2);
 
     return [
-      { name: 'Beban Pengeluaran (OPD)', value: p1, color: '#2563EB' },
-      { name: 'Pendapatan Masyarakat', value: p2, color: '#10B981' },
-      { name: 'Kantong Kemiskinan', value: p3, color: '#F59E0B' },
+      { name: 'Beban Pengeluaran (OPD)', value: p1, color: '#059669' },
+      { name: 'Pendapatan Masyarakat', value: p2, color: '#0D9488' },
+      { name: 'Kantong Kemiskinan', value: p3, color: '#D97706' },
     ];
   }, [rows, selectedSemesterFilter]);
 
@@ -320,10 +333,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     [distributionData, hasDistributionValues]
   );
 
-  // Tabel Rekapitulasi per OPD / Subkegiatan (Sesuai Lampiran)
+  // Tabel Rekapitulasi per OPD / Subkegiatan
   const recapTableRows = useMemo(() => {
     if (userRole === 'OPD') {
-      // Tampilkan daftar subkegiatan milik OPD tersebut ditambah ringkasan lintas OPD
       return rows.map((r, i) => {
         const real =
           selectedSemesterFilter === 'S1'
@@ -356,7 +368,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       });
     }
 
-    // Jika Admin: tampilkan rekapitulasi per OPD sesuai gambar lampiran
     const opdSummaryMap = new Map<
       string,
       {
@@ -404,209 +415,229 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     });
   }, [rows, allRowsForRecap, userRole, selectedSemesterFilter]);
 
-  const dashboardTitle =
-    userRole === 'ADMIN'
-      ? 'Selamat Datang di OPTIMIS (Optimalisasi Pengentasan Kemiskinan)'
-      : `Selamat Datang di OPTIMIS — ${activeOpd.singkatan}`;
+  const greetingName = userDisplayName || (userRole === 'ADMIN' ? 'Administrator' : activeOpd.singkatan);
+  const clampedGaugePct = Math.min(100, Math.max(0, stats.persentaseAktif));
+  const gaugeArcLength = 251.33; // Semi-circle circumference for r=80 (pi * 80)
+  const gaugeDashOffset = gaugeArcLength * (1 - clampedGaugePct / 100);
 
   return (
-    <div className="space-y-6">
-      {/* BARIS 1: Welcome Banner */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        {/* Welcome Banner */}
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          whileHover={{ y: -3 }}
-          transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-          className="lg:col-span-12 rounded-3xl bg-gradient-to-r from-[#EAF2FF] via-[#DCE9FF] to-[#C7DFFF] border border-blue-200/70 shadow-[0_10px_28px_-8px_rgba(37,99,235,0.14)] hover:shadow-[0_18px_36px_-10px_rgba(37,99,235,0.2)] transition-shadow duration-300 relative overflow-hidden flex items-center min-h-[148px]"
-        >
-          {/* Gambar Banner Kabupaten Blora di Sisi Kanan Banner */}
-          <div className="absolute inset-y-0 right-0 w-full sm:w-3/5 opacity-35 sm:opacity-100">
-            <HeroGovBuildingArt />
-          </div>
+    <div className="space-y-4 sm:space-y-6">
+      {/* BARIS 1: Executive Greeting Banner (CRM V10 Style) */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+        className="rounded-2xl bg-gradient-to-r from-[#ECF7F2] via-[#E5F4ED] to-[#D4EFE2] border border-emerald-900/[0.08] shadow-[0_8px_28px_-12px_rgba(6,78,59,0.12)] relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between min-h-[116px] sm:min-h-[132px]"
+      >
+        <div className="absolute inset-y-0 right-0 w-full sm:w-3/5 opacity-25 sm:opacity-90 pointer-events-none">
+          <HeroGovBuildingArt />
+        </div>
 
-          <div className="relative z-10 p-6 sm:p-7 flex items-center max-w-2xl">
-            <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-white/80 text-[#1D4ED8] text-[11px] font-bold border border-blue-200/80">
-                <span>OPTIMIS (Optimalisasi Pengentasan Kemiskinan)</span>
-              </div>
-              <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
-                {dashboardTitle}
-              </h2>
-              <p className="text-xs sm:text-[13px] text-slate-700 leading-relaxed max-w-xl font-medium">
-                Pantau kinerja real, alokasi anggaran, serta pelaporan capaian realisasi{' '}
-                <strong className="text-slate-900">Semester 1</strong> dan{' '}
-                <strong className="text-slate-900">Semester 2</strong> untuk subkegiatan penanggulangan kemiskinan instansi Anda.
-              </p>
-            </div>
-          </div>
-        </motion.div>
-      </div>
+        <div className="relative z-10 p-4 sm:p-6 pb-3 sm:pb-6 flex-1 max-w-2xl space-y-1">
+          <p className="text-[11px] sm:text-xs font-semibold text-[#047857]">
+            OPTIMIS · Pengentasan Kemiskinan Blora
+          </p>
+          <h2 className="text-lg sm:text-2xl font-bold text-slate-900 tracking-tight leading-snug">
+            {timeGreeting}, {greetingName}
+          </h2>
+          <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed max-w-xl line-clamp-2 sm:line-clamp-none">
+            Pantau kinerja real, alokasi anggaran, serta capaian realisasi{' '}
+            <strong className="text-slate-900">Semester 1</strong> dan{' '}
+            <strong className="text-slate-900">Semester 2</strong> untuk program penanggulangan kemiskinan{' '}
+            {userRole === 'ADMIN' ? 'seluruh Perangkat Daerah Kabupaten Blora.' : activeOpd.nama_opd + '.'}
+          </p>
+        </div>
 
-      {/* BARIS 2: 4 Kartu KPI dengan Animasi Hover Lift (whileHover={{ y: -5 }}) Identik Dashboard V18 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+        <div className="relative z-10 px-4 sm:px-6 pb-4 sm:py-6 flex items-center gap-2.5 shrink-0">
+          {userRole === 'OPD' ? (
+            <motion.button
+              type="button"
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.97 }}
+              onClick={() => onOpenInputModal(null)}
+              className="w-full sm:w-auto min-h-[44px] sm:min-h-0 justify-center inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-gradient-to-r from-[#0E6B4E] to-[#059669] hover:from-[#0A573F] hover:to-[#047857] rounded-xl shadow-[0_10px_22px_-6px_rgba(5,150,105,0.55)] transition-all whitespace-nowrap cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Input Data Matriks</span>
+            </motion.button>
+          ) : (
+            <motion.button
+              type="button"
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.97 }}
+              onClick={() => onNavigateTab('verifikasi')}
+              className="w-full sm:w-auto min-h-[44px] sm:min-h-0 justify-center inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-gradient-to-r from-[#0E6B4E] to-[#059669] hover:from-[#0A573F] hover:to-[#047857] rounded-xl shadow-[0_10px_22px_-6px_rgba(5,150,105,0.55)] transition-all whitespace-nowrap cursor-pointer"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>Buka Verifikasi</span>
+            </motion.button>
+          )}
+        </div>
+      </motion.div>
+
+      {/* BARIS 2: 4 Kartu KPI — 2x2 Dinamis di Mobile, 4 Kolom di Desktop */}
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         {/* KPI 1: Total Alokasi Anggaran */}
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          whileHover={{ y: -5, scale: 1.01 }}
-          transition={{ type: 'spring', stiffness: 340, damping: 22 }}
-          className="bg-white rounded-3xl border border-slate-200/80 hover:border-blue-300/80 p-5 shadow-[0_8px_25px_-8px_rgba(15,23,42,0.05)] hover:shadow-[0_20px_38px_-14px_rgba(37,99,235,0.16)] transition-shadow duration-300 relative overflow-hidden flex items-start gap-4"
+          whileHover={{ y: -5 }}
+          transition={{ type: 'spring', stiffness: 360, damping: 24, delay: 0.03 }}
+          className="crm-card rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 relative overflow-hidden"
         >
-          <CardWaveDecoration color="blue" />
-          <motion.div
-            whileHover={{ rotate: -6, scale: 1.08 }}
-            className="w-12 h-12 rounded-2xl bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0"
+          <div className="flex items-start justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-semibold text-slate-500 leading-tight">
+              Total Alokasi
+            </p>
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-50 text-[#059669] flex items-center justify-center shrink-0">
+              <Coins className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+            </div>
+          </div>
+          <div
+            className="text-base sm:text-2xl font-bold text-slate-900 font-mono-tabular tracking-tight truncate"
+            title={formatRupiah(stats.totalAlokasi)}
           >
-            <Users className="w-6 h-6" />
-          </motion.div>
-          <div className="relative z-10 min-w-0">
-            <p className="text-xs font-medium text-slate-500">Total Alokasi Anggaran</p>
-            <div className="text-lg sm:text-xl font-bold text-slate-900 font-mono-tabular mt-1 truncate">
+            <span className="sm:hidden">{formatRupiahCompact(stats.totalAlokasi)}</span>
+            <span className="hidden sm:inline">
               <AnimatedCounter value={stats.totalAlokasi} format="rupiah" />
-            </div>
-            <p className="text-[11px] text-slate-400 mt-2 flex items-center gap-1">
-              <span className="text-[#2563EB] font-semibold">
-                {stats.totalSubKegiatan} subkegiatan
-              </span>
-              <span>terdaftar pada periode ini</span>
-            </p>
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-1 text-[10.5px] sm:text-[11px] pt-1 border-t border-slate-100">
+            <span className="font-semibold text-[#047857] truncate">
+              {stats.totalSubKegiatan} subkeg
+            </span>
+            <span className="text-slate-400 shrink-0">TA {activePeriode.tahun}</span>
           </div>
         </motion.div>
 
-        {/* KPI 2: Target Penerima Manfaat */}
+        {/* KPI 2: Realisasi Aktif */}
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          whileHover={{ y: -5, scale: 1.01 }}
-          transition={{ type: 'spring', stiffness: 340, damping: 22 }}
-          className="bg-white rounded-3xl border border-slate-200/80 hover:border-emerald-300/80 p-5 shadow-[0_8px_25px_-8px_rgba(15,23,42,0.05)] hover:shadow-[0_20px_38px_-14px_rgba(16,185,129,0.15)] transition-shadow duration-300 relative overflow-hidden flex items-start gap-4"
+          whileHover={{ y: -5 }}
+          transition={{ type: 'spring', stiffness: 360, damping: 24, delay: 0.07 }}
+          className="crm-card rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 relative overflow-hidden"
         >
-          <CardWaveDecoration color="emerald" />
-          <motion.div
-            whileHover={{ rotate: 6, scale: 1.08 }}
-            className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0"
-          >
-            <Target className="w-6 h-6" />
-          </motion.div>
-          <div className="relative z-10 min-w-0">
-            <p className="text-xs font-medium text-slate-500">Target Penerima Manfaat</p>
-            <div className="text-lg sm:text-xl font-bold text-slate-900 font-mono-tabular mt-1">
-              <AnimatedCounter value={stats.totalSasaran} format="number" />
-            </div>
-            <p className="text-[11px] text-slate-400 mt-2 flex items-center gap-1">
-              <span className="text-emerald-600 font-semibold">
-                {stats.totalSubKegiatan} subkegiatan
-              </span>
-              <span>target sasaran penerima</span>
-            </p>
-          </div>
-        </motion.div>
-
-        {/* KPI 3: Realisasi Semester 1 / 2 / Tahunan */}
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          whileHover={{ y: -5, scale: 1.01 }}
-          transition={{ type: 'spring', stiffness: 340, damping: 22 }}
-          className="bg-white rounded-3xl border border-slate-200/80 hover:border-purple-300/80 p-5 shadow-[0_8px_25px_-8px_rgba(15,23,42,0.05)] hover:shadow-[0_20px_38px_-14px_rgba(147,51,234,0.15)] transition-shadow duration-300 relative overflow-hidden flex items-start gap-4"
-        >
-          <CardWaveDecoration color="purple" />
-          <motion.div
-            whileHover={{ rotate: -6, scale: 1.08 }}
-            className="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0"
-          >
-            <Coins className="w-6 h-6" />
-          </motion.div>
-          <div className="relative z-10 min-w-0 flex-1">
-            <p className="text-xs font-medium text-slate-500">
+          <div className="flex items-start justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-semibold text-slate-500 leading-tight">
               {selectedSemesterFilter === 'S1'
-                ? 'Realisasi Semester 1'
+                ? 'Realisasi Sem 1'
                 : selectedSemesterFilter === 'S2'
-                ? 'Realisasi Semester 2'
-                : 'Total Realisasi Tahunan'}
+                ? 'Realisasi Final'
+                : 'Total Realisasi'}
             </p>
-            <div className="text-lg sm:text-xl font-bold text-slate-900 font-mono-tabular mt-1 truncate">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
+              <TrendingUp className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+            </div>
+          </div>
+          <div
+            className="text-base sm:text-2xl font-bold text-slate-900 font-mono-tabular tracking-tight truncate"
+            title={formatRupiah(stats.activeRealisasi)}
+          >
+            <span className="sm:hidden">{formatRupiahCompact(stats.activeRealisasi)}</span>
+            <span className="hidden sm:inline">
               <AnimatedCounter value={stats.activeRealisasi} format="rupiah" />
+            </span>
+          </div>
+          <div className="flex items-center gap-2 pt-1 border-t border-slate-100">
+            <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: `${Math.min(100, stats.persentaseAktif)}%` }}
+                transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1], delay: 0.15 }}
+                className="h-full bg-gradient-to-r from-[#047857] to-[#10B981] rounded-full"
+              />
             </div>
-            <div className="flex items-center gap-2.5 mt-2.5">
-              <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${Math.min(100, stats.persentaseAktif)}%` }}
-                  transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
-                  className="h-full bg-gradient-to-r from-[#2563EB] to-[#60A5FA] rounded-full"
-                />
-              </div>
-              <span className="text-xs font-bold font-mono-tabular text-slate-800">
-                {stats.persentaseAktif.toFixed(1).replace('.', ',')}%
-              </span>
-            </div>
+            <span className="text-[10.5px] sm:text-[11px] font-bold font-mono-tabular text-[#047857]">
+              {stats.persentaseAktif.toFixed(1).replace('.', ',')}%
+            </span>
           </div>
         </motion.div>
 
-        {/* KPI 4: Terverifikasi S1 / S2 */}
+        {/* KPI 3: Target Penerima Manfaat */}
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          whileHover={{ y: -5, scale: 1.01 }}
-          transition={{ type: 'spring', stiffness: 340, damping: 22 }}
-          className="bg-white rounded-3xl border border-slate-200/80 hover:border-amber-300/80 p-5 shadow-[0_8px_25px_-8px_rgba(15,23,42,0.05)] hover:shadow-[0_20px_38px_-14px_rgba(245,158,11,0.15)] transition-shadow duration-300 relative overflow-hidden flex items-start gap-4"
+          whileHover={{ y: -5 }}
+          transition={{ type: 'spring', stiffness: 360, damping: 24, delay: 0.11 }}
+          className="crm-card rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 relative overflow-hidden"
         >
-          <CardWaveDecoration color="amber" />
-          <motion.div
-            whileHover={{ rotate: 6, scale: 1.08 }}
-            className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0"
-          >
-            <ClipboardCheck className="w-6 h-6" />
-          </motion.div>
-          <div className="relative z-10 min-w-0">
-            <p className="text-xs font-medium text-slate-500">
+          <div className="flex items-start justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-semibold text-slate-500 leading-tight">
+              Target Sasaran
+            </p>
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-50 text-[#047857] flex items-center justify-center shrink-0">
+              <Users className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+            </div>
+          </div>
+          <div className="text-base sm:text-2xl font-bold text-slate-900 font-mono-tabular tracking-tight">
+            <AnimatedCounter value={stats.totalSasaran} format="number" />
+          </div>
+          <div className="flex items-center justify-between gap-1 text-[10.5px] sm:text-[11px] pt-1 border-t border-slate-100">
+            <span className="font-semibold text-emerald-700 truncate">KPM / Jiwa</span>
+            <span className="text-slate-400 shrink-0 hidden sm:inline">
+              {stats.totalSubKegiatan} program
+            </span>
+          </div>
+        </motion.div>
+
+        {/* KPI 4: Terverifikasi */}
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          whileHover={{ y: -5 }}
+          transition={{ type: 'spring', stiffness: 360, damping: 24, delay: 0.15 }}
+          className="crm-card rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 relative overflow-hidden"
+        >
+          <div className="flex items-start justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-semibold text-slate-500 leading-tight">
               {selectedSemesterFilter === 'S2'
                 ? 'Terverifikasi S2'
-                : selectedSemesterFilter === 'TAHUNAN'
-                ? 'Terverifikasi S1 & S2'
                 : 'Terverifikasi S1'}
             </p>
-            <div className="text-lg sm:text-xl font-bold text-slate-900 font-mono-tabular mt-1">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+              <ClipboardCheck className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+            </div>
+          </div>
+          <div className="flex items-baseline gap-1.5">
+            <div className="text-base sm:text-2xl font-bold text-slate-900 font-mono-tabular tracking-tight">
               <AnimatedCounter value={stats.verifiedCount} format="number" />
             </div>
-            <p className="text-[11px] text-slate-400 mt-2 flex items-center gap-1">
-              <span className="text-emerald-600 font-semibold">
-                ↑ {stats.verifiedPct}%
-              </span>
-              <span>dari {stats.totalSubKegiatan} subkegiatan</span>
-            </p>
+            <span className="text-[11px] sm:text-xs font-medium text-slate-400">
+              / {stats.totalSubKegiatan}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-1 text-[10.5px] sm:text-[11px] pt-1 border-t border-slate-100">
+            <span className="font-semibold text-[#047857]">{stats.verifiedPct}% sah</span>
+            <span className="text-slate-400 hidden sm:inline">Terkunci otomatis</span>
           </div>
         </motion.div>
       </div>
 
-      {/* BARIS 3: Overview Chart (8/12) + Recent Activity (4/12) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Panel Kiri: Overview & Grafik Analitik (8/12) */}
+      {/* BARIS 3: Realisasi vs Target Area Chart (8/12) + Semi-Circular Forecast Gauge (4/12) — Identik Layout Video CRM V10 */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        {/* Panel Kiri: Area / Bar Chart Analitik (8/12) */}
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          whileHover={{ y: -4 }}
-          transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-          className="lg:col-span-8 bg-white rounded-3xl border border-slate-200/80 hover:border-blue-200 p-6 shadow-[0_8px_25px_-8px_rgba(15,23,42,0.05)] hover:shadow-[0_18px_36px_-12px_rgba(37,99,235,0.12)] transition-shadow duration-300 flex flex-col justify-between"
+          whileHover={{ y: -3 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+          className="lg:col-span-8 crm-card rounded-2xl p-4 sm:p-6 flex flex-col justify-between"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 sm:mb-5">
             <div>
-              <div className="flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-[#2563EB]" />
-                <h3 className="text-base font-bold text-slate-900">Overview</h3>
-              </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Tren akumulasi realisasi anggaran program kemiskinan ekstrem
+              <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                Realisasi vs Target Anggaran
+              </h3>
+              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
+                Tren akumulasi realisasi program pengentasan kemiskinan TA {activePeriode.tahun}
               </p>
             </div>
 
-            {/* Pemilih Mode Grafik dengan Animasi Sliding Pill */}
-            <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl">
+            {/* Pemilih Mode Grafik dengan Animasi Sliding Pill — Scrollable Halus di Mobile */}
+            <div className="flex items-center gap-1 bg-[#EDF4F1] p-1 rounded-xl overflow-x-auto no-scrollbar max-w-full">
               {[
-                { id: 'tren', label: 'Tren Realisasi' },
+                { id: 'tren', label: 'Tren' },
                 { id: 'opd', label: 'Per OPD' },
                 { id: 'semester', label: 'S1 vs S2' },
                 { id: 'strategi', label: 'Strategi' },
@@ -624,14 +655,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     }
                     className={`relative px-2.5 py-1 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer ${
                       isSelected
-                        ? 'text-[#2563EB]'
+                        ? 'text-[#065F46]'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     {isSelected && (
                       <motion.span
                         layoutId="dashboardChartTabPill"
-                        transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                        transition={{ type: 'spring', stiffness: 420, damping: 30 }}
                         className="absolute inset-0 bg-white rounded-lg shadow-xs"
                       />
                     )}
@@ -646,22 +677,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             key={chartTab}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.22 }}
+            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
             className="h-64 w-full"
           >
             <ResponsiveContainer width="100%" height="100%">
               {chartTab === 'tren' ? (
                 <AreaChart
                   data={trendData}
-                  margin={{ top: 16, right: 18, left: -16, bottom: 0 }}
+                  margin={{ top: 14, right: 16, left: -16, bottom: 0 }}
                 >
                   <defs>
-                    <linearGradient id="overviewBlueGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#2563EB" stopOpacity={0.24} />
-                      <stop offset="95%" stopColor="#2563EB" stopOpacity={0.01} />
+                    <linearGradient id="overviewEmeraldGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#10B981" stopOpacity={0.28} />
+                      <stop offset="95%" stopColor="#10B981" stopOpacity={0.01} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#EEF2F6" vertical={true} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E5EEEA" vertical={false} />
                   <XAxis
                     dataKey="bulan"
                     tick={{ fontSize: 12, fill: '#64748B' }}
@@ -675,298 +706,443 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     domain={[0, (dataMax: number) => Math.max(10, Math.ceil((dataMax || 0) * 1.25))]}
                   />
                   <Tooltip
-                    formatter={(value: any) => [`${value}% Capaian Bulanan`, 'Realisasi Aktual']}
+                    formatter={(value: any) => [`${value}% Capaian`, 'Realisasi Aktual']}
                     contentStyle={{
-                      backgroundColor: '#FFFFFF',
-                      borderColor: '#E2E8F0',
+                      backgroundColor: '#0A2E22',
+                      borderColor: '#047857',
                       borderRadius: '12px',
-                      boxShadow: '0 10px 25px -5px rgba(15,23,42,0.1)',
+                      color: '#FFFFFF',
+                      boxShadow: '0 12px 28px -6px rgba(4,28,20,0.35)',
                       fontSize: '12px',
                     }}
+                    itemStyle={{ color: '#A7F3D0', fontWeight: 600 }}
+                    labelStyle={{ color: '#FFFFFF', fontWeight: 700, marginBottom: '2px' }}
                   />
                   <Area
                     type="monotone"
                     dataKey="nilai"
                     name="Realisasi Aktual"
-                    stroke="#2563EB"
+                    stroke="#059669"
                     strokeWidth={3}
                     fillOpacity={1}
-                    fill="url(#overviewBlueGrad)"
+                    fill="url(#overviewEmeraldGrad)"
                     dot={{
-                      r: 5,
+                      r: 4.5,
                       fill: '#FFFFFF',
-                      stroke: '#2563EB',
+                      stroke: '#059669',
                       strokeWidth: 2.5,
                     }}
                     activeDot={{
                       r: 6,
-                      fill: '#2563EB',
+                      fill: '#059669',
                       stroke: '#FFFFFF',
-                      strokeWidth: 2,
+                      strokeWidth: 2.5,
                     }}
                   />
                 </AreaChart>
               ) : chartTab === 'opd' ? (
                 <BarChart data={chartPerOpd} margin={{ top: 10, right: 12, left: -10, bottom: 10 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#EEF2F6" vertical={false} />
-                  <XAxis dataKey="singkatan" tick={{ fontSize: 11, fill: '#64748B' }} />
-                  <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E5EEEA" vertical={false} />
+                  <XAxis dataKey="singkatan" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
                   <Tooltip
                     formatter={(v: any) => [`Rp ${v} Miliar`, '']}
-                    contentStyle={{ borderRadius: '12px', fontSize: '12px' }}
+                    contentStyle={{ borderRadius: '12px', fontSize: '12px', borderColor: '#D1FAE5' }}
                   />
                   <Legend wrapperStyle={{ fontSize: '11px' }} />
                   <Bar
                     dataKey="alokasiMiliar"
                     name="Alokasi (Miliar Rp)"
-                    fill="#1D4ED8"
+                    fill="#065F46"
                     radius={[6, 6, 0, 0]}
                   />
                   <Bar
                     dataKey="tahunanMiliar"
                     name="Realisasi Tahunan (Miliar Rp)"
-                    fill="#38BDF8"
+                    fill="#10B981"
                     radius={[6, 6, 0, 0]}
                   />
                 </BarChart>
               ) : chartTab === 'semester' ? (
                 <BarChart data={chartPerOpd} margin={{ top: 10, right: 12, left: -10, bottom: 10 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#EEF2F6" vertical={false} />
-                  <XAxis dataKey="singkatan" tick={{ fontSize: 11, fill: '#64748B' }} />
-                  <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E5EEEA" vertical={false} />
+                  <XAxis dataKey="singkatan" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
                   <Tooltip
                     formatter={(v: any) => [`Rp ${v} Miliar`, '']}
-                    contentStyle={{ borderRadius: '12px', fontSize: '12px' }}
+                    contentStyle={{ borderRadius: '12px', fontSize: '12px', borderColor: '#D1FAE5' }}
                   />
                   <Legend wrapperStyle={{ fontSize: '11px' }} />
                   <Bar
                     dataKey="sem1Miliar"
                     name="Realisasi Semester 1"
-                    fill="#2563EB"
+                    fill="#047857"
                     radius={[6, 6, 0, 0]}
                   />
                   <Bar
                     dataKey="sem2Miliar"
                     name="Realisasi Semester 2"
-                    fill="#10B981"
+                    fill="#34D399"
                     radius={[6, 6, 0, 0]}
                   />
                 </BarChart>
               ) : chartTab === 'strategi' ? (
                 <BarChart data={chartStrategi} margin={{ top: 10, right: 12, left: -10, bottom: 10 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#EEF2F6" vertical={false} />
-                  <XAxis dataKey="nama" tick={{ fontSize: 11, fill: '#64748B' }} />
-                  <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E5EEEA" vertical={false} />
+                  <XAxis dataKey="nama" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
                   <Tooltip
                     formatter={(v: any) => [`Rp ${v} Miliar`, '']}
-                    contentStyle={{ borderRadius: '12px', fontSize: '12px' }}
+                    contentStyle={{ borderRadius: '12px', fontSize: '12px', borderColor: '#D1FAE5' }}
                   />
                   <Legend wrapperStyle={{ fontSize: '11px' }} />
-                  <Bar dataKey="alokasiMiliar" name="Alokasi" fill="#1E3A8A" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="sem1Miliar" name="Realisasi S1" fill="#2563EB" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="sem2Miliar" name="Realisasi S2" fill="#10B981" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="alokasiMiliar" name="Alokasi" fill="#064E3B" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="sem1Miliar" name="Realisasi S1" fill="#059669" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="sem2Miliar" name="Realisasi S2" fill="#34D399" radius={[6, 6, 0, 0]} />
                 </BarChart>
               ) : (
                 <BarChart data={chartVerifikasi} margin={{ top: 10, right: 12, left: -10, bottom: 10 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#EEF2F6" vertical={false} />
-                  <XAxis dataKey="status" tick={{ fontSize: 11, fill: '#64748B' }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} />
-                  <Tooltip contentStyle={{ borderRadius: '12px', fontSize: '12px' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E5EEEA" vertical={false} />
+                  <XAxis dataKey="status" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <Tooltip contentStyle={{ borderRadius: '12px', fontSize: '12px', borderColor: '#D1FAE5' }} />
                   <Legend wrapperStyle={{ fontSize: '11px' }} />
-                  <Bar dataKey="Semester 1" fill="#2563EB" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="Semester 2" fill="#8B5CF6" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="Semester 1" fill="#059669" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="Semester 2" fill="#0D9488" radius={[6, 6, 0, 0]} />
                 </BarChart>
               )}
             </ResponsiveContainer>
           </motion.div>
         </motion.div>
 
-        {/* Panel Kanan: Recent Activity (4/12) Sesuai Lampiran */}
+        {/* Panel Kanan: Semi-Circular Forecast Gauge Card (Identik "Quarter forecast — 69%" di Video CRM V10) */}
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          whileHover={{ y: -4 }}
-          transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-          className="lg:col-span-4 bg-white rounded-3xl border border-slate-200/80 hover:border-blue-200 p-6 shadow-[0_8px_25px_-8px_rgba(15,23,42,0.05)] hover:shadow-[0_18px_36px_-12px_rgba(37,99,235,0.12)] transition-shadow duration-300 flex flex-col justify-between"
+          whileHover={{ y: -3 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 26, delay: 0.06 }}
+          className="lg:col-span-4 crm-card rounded-2xl p-6 flex flex-col justify-between"
         >
-          <div>
-            <div className="flex items-center justify-between mb-5">
-              <div className="flex items-center gap-2">
-                <Zap className="w-4 h-4 text-[#2563EB]" />
-                <h3 className="text-base font-bold text-slate-900">Recent Activity</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => onNavigateTab('audit-log')}
-                className="text-xs font-semibold text-[#2563EB] hover:underline flex items-center gap-1 cursor-pointer"
-              >
-                <span>Lihat Semua</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h3 className="text-base font-bold text-slate-900">
+                Capaian Realisasi
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Serapan anggaran TA {activePeriode.tahun}
+              </p>
             </div>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('laporan-export')}
+              className="text-xs font-semibold text-[#059669] hover:text-[#047857] hover:underline flex items-center gap-1 cursor-pointer shrink-0"
+            >
+              <span>Laporan</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
 
-            {auditLogs.length === 0 ? (
-              <div className="py-10 text-center space-y-1.5">
-                <p className="text-xs font-bold text-slate-600">Belum Ada Aktivitas</p>
-                <p className="text-[11px] text-slate-400">
-                  Riwayat pengisian matriks dan verifikasi akan tampil di sini.
-                </p>
-              </div>
-            ) : (
-              <div className="relative pl-3 space-y-4 before:content-[''] before:absolute before:left-[15px] before:top-2 before:bottom-2 before:w-px before:bg-slate-200">
-                {auditLogs.slice(0, 4).map((log, idx) => {
-                  const palette = [
-                    {
-                      dot: 'bg-[#2563EB]',
-                      bg: 'bg-blue-50 text-[#2563EB]',
-                      icon: <FileText className="w-3.5 h-3.5" />,
-                    },
-                    {
-                      dot: 'bg-emerald-500',
-                      bg: 'bg-emerald-50 text-emerald-600',
-                      icon: <CheckCircle2 className="w-3.5 h-3.5" />,
-                    },
-                    {
-                      dot: 'bg-amber-500',
-                      bg: 'bg-amber-50 text-amber-600',
-                      icon: <AlertCircle className="w-3.5 h-3.5" />,
-                    },
-                    {
-                      dot: 'bg-purple-500',
-                      bg: 'bg-purple-50 text-purple-600',
-                      icon: <Upload className="w-3.5 h-3.5" />,
-                    },
-                  ][idx % 4];
+          {/* Animated Semi-Circular Radial Progress Gauge */}
+          <div className="relative flex flex-col items-center justify-center my-2">
+            <svg viewBox="0 0 200 120" className="w-full max-w-[230px] overflow-visible">
+              <defs>
+                <linearGradient id="crmGaugeEmerald" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#047857" />
+                  <stop offset="55%" stopColor="#059669" />
+                  <stop offset="100%" stopColor="#34D399" />
+                </linearGradient>
+              </defs>
+              {/* Track */}
+              <path
+                d="M 20 102 A 80 80 0 0 1 180 102"
+                fill="none"
+                stroke="#E6F0EC"
+                strokeWidth="16"
+                strokeLinecap="round"
+              />
+              {/* Animated Progress Arc */}
+              <motion.path
+                d="M 20 102 A 80 80 0 0 1 180 102"
+                fill="none"
+                stroke="url(#crmGaugeEmerald)"
+                strokeWidth="16"
+                strokeLinecap="round"
+                strokeDasharray={gaugeArcLength}
+                initial={{ strokeDashoffset: gaugeArcLength }}
+                animate={{ strokeDashoffset: gaugeDashOffset }}
+                transition={{ duration: 1.05, ease: [0.16, 1, 0.3, 1], delay: 0.15 }}
+              />
+            </svg>
+            <div className="absolute bottom-2 inset-x-0 flex flex-col items-center">
+              <span className="text-3xl font-extrabold font-mono-tabular text-slate-900 tracking-tight leading-none">
+                {Math.round(clampedGaugePct)}%
+              </span>
+              <span className="text-[11px] font-semibold text-[#047857] mt-1">
+                dari target pagu
+              </span>
+            </div>
+          </div>
 
-                  return (
-                    <motion.div
-                      key={log.log_id}
-                      whileHover={{ x: 4 }}
-                      transition={{ type: 'spring', stiffness: 380, damping: 24 }}
-                      className="relative flex items-start gap-3"
-                    >
-                      <span
-                        className={`w-2 h-2 rounded-full ${palette.dot} mt-2.5 -ml-[3px] ring-4 ring-white shrink-0`}
-                      />
-                      <div
-                        className={`w-8 h-8 rounded-full ${palette.bg} flex items-center justify-center shrink-0`}
-                      >
-                        {palette.icon}
-                      </div>
-                      <div className="min-w-0 flex-1 border-b border-slate-100 pb-3">
-                        <p className="text-xs font-bold text-slate-900 line-clamp-1">
-                          {log.aksi}
-                        </p>
-                        <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                          oleh {log.user_name} · {formatDateTimeID(log.created_at)}
-                        </p>
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </div>
-            )}
+          {/* 3-Column Financial Summary Strip */}
+          <div className="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 text-center">
+            <div>
+              <p className="text-[10.5px] font-medium text-slate-400">Alokasi</p>
+              <p
+                className="text-xs font-bold font-mono-tabular text-slate-800 mt-0.5 truncate"
+                title={formatRupiah(stats.totalAlokasi)}
+              >
+                {formatRupiahCompact(stats.totalAlokasi)}
+              </p>
+            </div>
+            <div className="border-x border-slate-100 px-1">
+              <p className="text-[10.5px] font-medium text-slate-400">Realisasi</p>
+              <p
+                className="text-xs font-bold font-mono-tabular text-[#047857] mt-0.5 truncate"
+                title={formatRupiah(stats.activeRealisasi)}
+              >
+                {formatRupiahCompact(stats.activeRealisasi)}
+              </p>
+            </div>
+            <div>
+              <p className="text-[10.5px] font-medium text-slate-400">Sisa Pagu</p>
+              <p
+                className="text-xs font-bold font-mono-tabular text-slate-700 mt-0.5 truncate"
+                title={formatRupiah(stats.sisaPagu)}
+              >
+                {formatRupiahCompact(stats.sisaPagu)}
+              </p>
+            </div>
           </div>
         </motion.div>
       </div>
 
-      {/* BARIS 4: Distribusi Data Donut (4/12) + Rekapitulasi per OPD / Subkegiatan (8/12) */}
+      {/* BARIS 4: Panel Distribusi/Aktivitas (4/12) + Rekapitulasi per OPD / Subkegiatan (8/12) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Panel Kiri: Distribusi Data Donut Chart (4/12) */}
+        {/* Panel Kiri: Tab Switcher Distribusi Strategi & Aktivitas Terbaru (4/12) */}
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          whileHover={{ y: -4 }}
-          transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-          className="lg:col-span-4 bg-white rounded-3xl border border-slate-200/80 hover:border-blue-200 p-6 shadow-[0_8px_25px_-8px_rgba(15,23,42,0.05)] hover:shadow-[0_18px_36px_-12px_rgba(37,99,235,0.12)] transition-shadow duration-300 flex flex-col justify-between"
+          whileHover={{ y: -3 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+          className="lg:col-span-4 crm-card rounded-2xl p-6 flex flex-col justify-between gap-4"
         >
-          <div>
-            <div className="flex items-center gap-2">
-              <PieChartIcon className="w-4 h-4 text-[#2563EB]" />
-              <h3 className="text-base font-bold text-slate-900">Distribusi Data</h3>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1 bg-[#EDF4F1] p-1 rounded-xl">
+              <button
+                type="button"
+                onClick={() => setSidePanelTab('distribusi')}
+                className={`relative px-2.5 py-1 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer ${
+                  sidePanelTab === 'distribusi'
+                    ? 'text-[#065F46]'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {sidePanelTab === 'distribusi' && (
+                  <motion.span
+                    layoutId="sidePanelTabPill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                    className="absolute inset-0 bg-white rounded-lg shadow-xs"
+                  />
+                )}
+                <span className="relative z-10 flex items-center gap-1">
+                  <PieChartIcon className="w-3 h-3" />
+                  <span>Distribusi</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSidePanelTab('aktivitas')}
+                className={`relative px-2.5 py-1 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer ${
+                  sidePanelTab === 'aktivitas'
+                    ? 'text-[#065F46]'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {sidePanelTab === 'aktivitas' && (
+                  <motion.span
+                    layoutId="sidePanelTabPill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                    className="absolute inset-0 bg-white rounded-lg shadow-xs"
+                  />
+                )}
+                <span className="relative z-10 flex items-center gap-1">
+                  <Zap className="w-3 h-3" />
+                  <span>Aktivitas</span>
+                </span>
+              </button>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Sebaran realisasi per jenis strategi program
-            </p>
+
+            {sidePanelTab === 'aktivitas' && (
+              <button
+                type="button"
+                onClick={() => onNavigateTab('audit-log')}
+                className="text-xs font-semibold text-[#059669] hover:underline flex items-center gap-1 cursor-pointer"
+              >
+                <span>Semua</span>
+                <ArrowRight className="w-3 h-3" />
+              </button>
+            )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 items-center gap-4 my-2">
-            <div className="h-44 relative flex items-center justify-center">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={pieChartRenderData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={48}
-                    outerRadius={68}
-                    paddingAngle={hasDistributionValues ? 3 : 0}
-                    dataKey="value"
-                    stroke="none"
-                  >
-                    {pieChartRenderData.map((entry, idx) => (
-                      <Cell key={idx} fill={entry.color} />
-                    ))}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <span className="text-xl font-bold font-mono-tabular text-slate-900">
-                  {Math.round(stats.persentaseAktif)}%
-                </span>
-                <span className="text-[11px] text-slate-500">Realisasi</span>
+          {sidePanelTab === 'distribusi' ? (
+            <motion.div
+              key="distribusi"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2 }}
+              className="flex-1 flex flex-col justify-between gap-4"
+            >
+              <p className="text-xs text-slate-500">
+                Sebaran alokasi & realisasi berdasarkan 3 strategi OPPKPKE
+              </p>
+              <div className="h-44 relative flex items-center justify-center">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={pieChartRenderData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={50}
+                      outerRadius={70}
+                      paddingAngle={hasDistributionValues ? 3 : 0}
+                      dataKey="value"
+                      stroke="none"
+                    >
+                      {pieChartRenderData.map((entry, idx) => (
+                        <Cell key={idx} fill={entry.color} />
+                      ))}
+                    </Pie>
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <Gauge className="w-4 h-4 text-[#059669] mb-0.5" />
+                  <span className="text-lg font-bold font-mono-tabular text-slate-900">
+                    {stats.totalSubKegiatan}
+                  </span>
+                  <span className="text-[10.5px] text-slate-500">Sub Kegiatan</span>
+                </div>
               </div>
-            </div>
 
-            <div className="space-y-3">
-              {distributionData.map((d) => (
-                <div
-                  key={d.name}
-                  className="flex items-center justify-between text-xs gap-2"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: d.color }}
-                    />
-                    <span className="text-slate-600 font-medium truncate">
-                      {d.name}
+              <div className="space-y-2.5 pt-1 border-t border-slate-100">
+                {distributionData.map((d) => (
+                  <div
+                    key={d.name}
+                    className="flex items-center justify-between text-xs gap-2"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: d.color }}
+                      />
+                      <span className="text-slate-600 font-medium truncate">
+                        {d.name}
+                      </span>
+                    </div>
+                    <span className="font-mono-tabular font-bold text-slate-900">
+                      {d.value}%
                     </span>
                   </div>
-                  <span className="font-mono-tabular font-bold text-slate-900">
-                    {d.value}%
-                  </span>
+                ))}
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="aktivitas"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2 }}
+              className="flex-1"
+            >
+              {auditLogs.length === 0 ? (
+                <div className="py-10 text-center space-y-1.5">
+                  <p className="text-xs font-bold text-slate-600">Belum Ada Aktivitas</p>
+                  <p className="text-[11px] text-slate-400">
+                    Riwayat pengisian matriks dan verifikasi akan tampil di sini.
+                  </p>
                 </div>
-              ))}
-            </div>
-          </div>
+              ) : (
+                <div className="relative pl-3 space-y-3.5 before:content-[''] before:absolute before:left-[15px] before:top-2 before:bottom-2 before:w-px before:bg-emerald-100">
+                  {auditLogs.slice(0, 4).map((log, idx) => {
+                    const palette = [
+                      {
+                        dot: 'bg-[#059669]',
+                        bg: 'bg-emerald-50 text-[#059669]',
+                        icon: <FileText className="w-3.5 h-3.5" />,
+                      },
+                      {
+                        dot: 'bg-teal-500',
+                        bg: 'bg-teal-50 text-teal-600',
+                        icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+                      },
+                      {
+                        dot: 'bg-amber-500',
+                        bg: 'bg-amber-50 text-amber-600',
+                        icon: <AlertCircle className="w-3.5 h-3.5" />,
+                      },
+                      {
+                        dot: 'bg-emerald-700',
+                        bg: 'bg-emerald-50 text-emerald-700',
+                        icon: <Upload className="w-3.5 h-3.5" />,
+                      },
+                    ][idx % 4];
+
+                    return (
+                      <motion.div
+                        key={log.log_id}
+                        whileHover={{ x: 4 }}
+                        transition={{ type: 'spring', stiffness: 380, damping: 24 }}
+                        className="relative flex items-start gap-2.5"
+                      >
+                        <span
+                          className={`w-2 h-2 rounded-full ${palette.dot} mt-2.5 -ml-[3px] ring-4 ring-white shrink-0`}
+                        />
+                        <div
+                          className={`w-7 h-7 rounded-lg ${palette.bg} flex items-center justify-center shrink-0`}
+                        >
+                          {palette.icon}
+                        </div>
+                        <div className="min-w-0 flex-1 border-b border-slate-100 pb-2.5">
+                          <p className="text-xs font-semibold text-slate-900 line-clamp-1">
+                            {log.aksi}
+                          </p>
+                          <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                            {log.user_name} · {formatDateTimeID(log.created_at)}
+                          </p>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              )}
+            </motion.div>
+          )}
         </motion.div>
 
         {/* Panel Kanan: Rekapitulasi per OPD / Subkegiatan (8/12) */}
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          whileHover={{ y: -4 }}
-          transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-          className="lg:col-span-8 bg-white rounded-3xl border border-slate-200/80 hover:border-blue-200 p-6 shadow-[0_8px_25px_-8px_rgba(15,23,42,0.05)] hover:shadow-[0_18px_36px_-12px_rgba(37,99,235,0.12)] transition-shadow duration-300 flex flex-col justify-between"
+          whileHover={{ y: -3 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 26, delay: 0.05 }}
+          className="lg:col-span-8 crm-card rounded-2xl p-4 sm:p-6 flex flex-col justify-between"
         >
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Landmark className="w-4 h-4 text-[#2563EB]" />
-                <h3 className="text-base font-bold text-slate-900">
+              <div className="flex items-center gap-2 min-w-0">
+                <Landmark className="w-4 h-4 text-[#059669] shrink-0" />
+                <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate">
                   {userRole === 'ADMIN'
                     ? 'Rekapitulasi per OPD'
-                    : `Rekapitulasi Subkegiatan ${activeOpd.singkatan}`}
+                    : `Rekap Subkegiatan ${activeOpd.singkatan}`}
                 </h3>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5 shrink-0">
                 {userRole === 'OPD' && (
                   <button
                     type="button"
                     onClick={() => onOpenInputModal(null)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 text-[#2563EB] hover:bg-blue-100 text-xs font-semibold transition-colors cursor-pointer"
+                    className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-[#047857] hover:bg-emerald-100 text-xs font-semibold transition-colors cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Input Data Matriks</span>
@@ -975,25 +1151,108 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigateTab('matriks')}
-                  className="text-xs font-semibold text-[#2563EB] hover:underline flex items-center gap-1 cursor-pointer"
+                  className="text-xs font-semibold text-[#059669] hover:text-[#047857] hover:underline flex items-center gap-1 cursor-pointer"
                 >
-                  <span>Lihat Detail</span>
+                  <span>Lihat Semua</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Tampilan Kartu Dinamis Khusus Mobile (< md) */}
+            <div className="md:hidden space-y-2.5">
+              {recapTableRows.length === 0 ? (
+                <div className="py-8 text-center text-xs text-slate-400">
+                  Belum ada data matriks subkegiatan pada periode ini (0 data).
+                </div>
+              ) : (
+                recapTableRows.slice(0, 6).map((item) => {
+                  const isOpdRowLocked =
+                    userRole === 'OPD' &&
+                    (selectedSemesterFilter === 'S2'
+                      ? item.rawRow.sem2.status_verifikasi === 'Terverifikasi'
+                      : item.rawRow.sem1.status_verifikasi === 'Terverifikasi');
+
+                  return (
+                    <div
+                      key={item.id}
+                      onClick={() =>
+                        userRole === 'OPD' && !isOpdRowLocked
+                          ? onOpenInputModal(item.rawRow)
+                          : onNavigateTab('matriks')
+                      }
+                      className="p-3.5 rounded-2xl bg-[#F4F9F7] border border-emerald-950/[0.06] active:scale-[0.99] transition-transform space-y-2.5 cursor-pointer"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-slate-900 line-clamp-2 leading-snug">
+                            {item.nama}
+                          </p>
+                          <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                            {item.subLabel}
+                          </p>
+                        </div>
+                        <span
+                          className={`text-[11px] font-bold font-mono-tabular shrink-0 ${
+                            item.statusLabel === 'Baik'
+                              ? 'text-[#047857]'
+                              : item.statusLabel === 'Cukup'
+                              ? 'text-amber-700'
+                              : 'text-slate-600'
+                          }`}
+                        >
+                          {String(item.persentase).replace('.', ',')}%
+                        </span>
+                      </div>
+
+                      <div className="h-1.5 w-full bg-white rounded-full overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-[#047857] to-[#10B981]"
+                          style={{ width: `${Math.min(100, Math.max(4, item.persentase))}%` }}
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <div className="flex items-center gap-2 font-mono-tabular">
+                          <span className="text-slate-500">
+                            Pagu: <strong className="text-slate-800">{formatRupiahCompact(item.target)}</strong>
+                          </span>
+                          <span aria-hidden="true" className="text-slate-300">·</span>
+                          <span className="text-slate-500">
+                            Real: <strong className="text-[#047857]">{formatRupiahCompact(item.realisasi)}</strong>
+                          </span>
+                        </div>
+                        {userRole === 'OPD' &&
+                          (isOpdRowLocked ? (
+                            <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-emerald-700 shrink-0">
+                              <Lock className="w-3 h-3" />
+                              <span>Terkunci</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#059669] shrink-0">
+                              <Edit3 className="w-3 h-3" />
+                              <span>Edit</span>
+                            </span>
+                          ))}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Tampilan Tabel Desktop (md+) */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#F8FAFF] text-slate-500 font-semibold border-b border-slate-100">
+                  <tr className="bg-[#F4F9F7] text-slate-500 font-semibold border-b border-emerald-950/[0.06]">
                     <th className="py-2.5 px-3 rounded-l-lg">No</th>
                     <th className="py-2.5 px-3">
                       {userRole === 'ADMIN' ? 'Nama OPD' : 'Subkegiatan & Rekening'}
                     </th>
-                    <th className="py-2.5 px-3">Target / Pagu</th>
-                    <th className="py-2.5 px-3">Realisasi</th>
-                    <th className="py-2.5 px-3">Persentase</th>
+                    <th className="py-2.5 px-3 text-right">Target / Pagu</th>
+                    <th className="py-2.5 px-3 text-right">Realisasi</th>
+                    <th className="py-2.5 px-3 text-right">Capaian</th>
                     <th className="py-2.5 px-3">Status</th>
                     {userRole === 'OPD' && (
                       <th className="py-2.5 px-3 text-right rounded-r-lg">Aksi</th>
@@ -1011,7 +1270,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       </td>
                     </tr>
                   ) : (
-                    recapTableRows.slice(0, 5).map((item) => {
+                    recapTableRows.slice(0, 6).map((item) => {
                       const isOpdRowLocked =
                         userRole === 'OPD' &&
                         (selectedSemesterFilter === 'S2'
@@ -1019,8 +1278,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           : item.rawRow.sem1.status_verifikasi === 'Terverifikasi');
 
                       return (
-                        <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="py-3 px-3 font-mono-tabular text-slate-500">
+                        <tr
+                          key={item.id}
+                          className="hover:bg-emerald-50/45 transition-colors"
+                        >
+                          <td className="py-3 px-3 font-mono-tabular text-slate-400">
                             {item.no}
                           </td>
                           <td className="py-3 px-3 max-w-[230px]">
@@ -1029,23 +1291,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               {item.subLabel}
                             </p>
                           </td>
-                          <td className="py-3 px-3 font-mono-tabular text-slate-700 whitespace-nowrap">
+                          <td className="py-3 px-3 text-right font-mono-tabular text-slate-700 whitespace-nowrap">
                             {formatRupiah(item.target)}
                           </td>
-                          <td className="py-3 px-3 font-mono-tabular font-semibold text-slate-900 whitespace-nowrap">
+                          <td className="py-3 px-3 text-right font-mono-tabular font-semibold text-slate-900 whitespace-nowrap">
                             {formatRupiah(item.realisasi)}
                           </td>
-                          <td className="py-3 px-3 font-mono-tabular font-semibold text-slate-800">
+                          <td className="py-3 px-3 text-right font-mono-tabular font-bold text-[#047857]">
                             {String(item.persentase).replace('.', ',')}%
                           </td>
                           <td className="py-3 px-3 whitespace-nowrap">
                             <span
-                              className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold ${
+                              className={`text-[11px] font-semibold ${
                                 item.statusLabel === 'Baik'
-                                  ? 'bg-emerald-50 text-emerald-700'
+                                  ? 'text-emerald-700'
                                   : item.statusLabel === 'Cukup'
-                                  ? 'bg-amber-50 text-amber-700'
-                                  : 'bg-slate-100 text-slate-600'
+                                  ? 'text-amber-700'
+                                  : 'text-slate-500'
                               }`}
                             >
                               {item.statusLabel}
@@ -1065,7 +1327,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => onOpenInputModal(item.rawRow)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#2563EB] hover:bg-blue-50 transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#047857] hover:bg-emerald-50 transition-colors cursor-pointer"
                                 >
                                   <Edit3 className="w-3 h-3" />
                                   <span>Edit</span>

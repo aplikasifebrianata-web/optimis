@@ -218,73 +218,75 @@ export const InformationView: React.FC<InformationViewProps> = ({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.24 }}
-      className="space-y-6"
+      className="space-y-4 sm:space-y-6"
     >
       {/* BAGIAN 1: MANUAL BOOK (LANGSUNG PREVIEW & BISA DI-DOWNLOAD) */}
       <div
-        className={`bg-white rounded-3xl border border-slate-200/90 shadow-[0_10px_28px_-8px_rgba(15,23,42,0.06)] overflow-hidden transition-all ${
-          isFullscreenPreview ? 'fixed inset-3 z-50 flex flex-col' : ''
+        className={`bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-[0_10px_28px_-8px_rgba(15,23,42,0.06)] overflow-hidden transition-all ${
+          isFullscreenPreview ? 'fixed inset-2 sm:inset-3 z-50 flex flex-col' : ''
         }`}
       >
-        <div className="px-5 py-4 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3 bg-white">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-blue-50 border border-blue-200 text-[#2563EB] flex items-center justify-center shrink-0">
-              <BookOpen className="w-5 h-5" />
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200/80 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 bg-white">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-emerald-50 border border-emerald-200 text-[#059669] flex items-center justify-center shrink-0">
+              <BookOpen className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-xl font-extrabold tracking-tight text-slate-900">
                 Manual Book
               </h2>
-              <p className="text-xs text-slate-500">
-                Panduan Penggunaan Aplikasi OPTIMIS (Optimalisasi Pengentasan Kemiskinan) — Bapperida Kab. Blora
+              <p className="text-[11px] sm:text-xs text-slate-500 line-clamp-2 sm:line-clamp-none">
+                Panduan Penggunaan Aplikasi OPTIMIS — Bapperida Kab. Blora
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
             <a
               href={OFFICIAL_MANUAL_BOOK_PDF_PATH}
               download="Manual_Book_OPTIMIS_Bapperida_Kab_Blora.pdf"
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] hover:from-[#1D4ED8] hover:to-[#1E40AF] rounded-xl shadow-[0_6px_16px_-4px_rgba(37,99,235,0.45)] transition-all cursor-pointer"
+              className="min-h-[42px] sm:min-h-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-[#059669] to-[#047857] hover:from-[#047857] hover:to-[#065F46] rounded-xl shadow-[0_6px_16px_-4px_rgba(5,150,105,0.45)] transition-all cursor-pointer"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-4 h-4 shrink-0" />
               <span>Download Manual Book (.PDF)</span>
             </a>
 
-            <a
-              href={OFFICIAL_MANUAL_BOOK_PDF_PATH}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              <span>Buka Tab Baru</span>
-            </a>
+            <div className="grid grid-cols-2 sm:flex items-center gap-2">
+              <a
+                href={OFFICIAL_MANUAL_BOOK_PDF_PATH}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+              >
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                <span>Buka Tab Baru</span>
+              </a>
 
-            <button
-              type="button"
-              onClick={() => setIsFullscreenPreview((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[#1D4ED8] text-xs font-bold transition-colors cursor-pointer"
-            >
-              {isFullscreenPreview ? (
-                <>
-                  <Minimize2 className="w-3.5 h-3.5" />
-                  <span>Keluar Layar Penuh</span>
-                </>
-              ) : (
-                <>
-                  <Maximize2 className="w-3.5 h-3.5" />
-                  <span>Layar Penuh</span>
-                </>
-              )}
-            </button>
+              <button
+                type="button"
+                onClick={() => setIsFullscreenPreview((prev) => !prev)}
+                className="min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#047857] text-xs font-bold transition-colors cursor-pointer"
+              >
+                {isFullscreenPreview ? (
+                  <>
+                    <Minimize2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>Keluar Penuh</span>
+                  </>
+                ) : (
+                  <>
+                    <Maximize2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>Layar Penuh</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
 
         {/* Live Preview PDF Manual Book */}
         <div
           className={`w-full bg-slate-100 relative ${
-            isFullscreenPreview ? 'flex-1 min-h-[540px]' : 'h-[680px]'
+            isFullscreenPreview ? 'flex-1 min-h-[420px]' : 'h-[430px] sm:h-[680px]'
           }`}
         >
           <iframe
@@ -312,7 +314,7 @@ export const InformationView: React.FC<InformationViewProps> = ({
             <button
               type="button"
               onClick={handleOpenAddContact}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] hover:from-[#1D4ED8] hover:to-[#1E40AF] rounded-xl shadow-xs transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#059669] to-[#047857] hover:from-[#047857] hover:to-[#065F46] rounded-xl shadow-xs transition-all cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Tambah Contact Person</span>
@@ -336,12 +338,11 @@ export const InformationView: React.FC<InformationViewProps> = ({
                       </div>
                       <div>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 text-[10.5px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-blue-50 text-[#1D4ED8] border border-blue-200/80">
+                          <span className="inline-flex items-center gap-1 text-[10.5px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-emerald-50 text-[#047857] border border-emerald-200/80">
                             {index + 1}. {cp.kategori_cp}
                           </span>
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/70">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                            <span>WhatsApp Aktif</span>
+                          <span className="text-[11px] font-semibold text-emerald-700">
+                            · WhatsApp Aktif
                           </span>
                         </div>
                         <h4 className="text-base sm:text-lg font-extrabold text-slate-900 mt-1 leading-snug">
@@ -359,7 +360,7 @@ export const InformationView: React.FC<InformationViewProps> = ({
                           type="button"
                           onClick={() => handleOpenEditContact(cp)}
                           title="Edit Contact Person"
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-[#2563EB] hover:bg-blue-50 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-[#059669] hover:bg-emerald-50 transition-colors cursor-pointer"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
@@ -377,9 +378,9 @@ export const InformationView: React.FC<InformationViewProps> = ({
                     )}
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-[#F8FAFF] border border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                  <div className="p-3.5 rounded-xl bg-[#F4F9F7] border border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                     <div className="flex items-center gap-2 text-slate-700 font-semibold">
-                      <Building2 className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
+                      <Building2 className="w-3.5 h-3.5 text-[#059669] shrink-0" />
                       <span className="truncate">{cp.bidang}</span>
                     </div>
                     <div className="flex items-center gap-2 text-slate-500 text-[11px]">
@@ -404,13 +405,13 @@ export const InformationView: React.FC<InformationViewProps> = ({
                     href={waUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 text-white font-bold text-xs shadow-[0_6px_16px_-4px_rgba(16,185,129,0.45)] flex items-center justify-center gap-2 transition-all cursor-pointer"
+                    className="w-full min-h-[44px] py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 active:scale-[0.98] text-white font-bold text-xs shadow-[0_6px_16px_-4px_rgba(16,185,129,0.45)] flex items-center justify-center gap-2 transition-all cursor-pointer"
                   >
                     <MessageCircle className="w-4 h-4 shrink-0" />
-                    <span>
+                    <span className="truncate">
                       Chat WhatsApp {cp.nama} ({cp.whatsapp_display || formatDisplayFromPhone(cp.whatsapp)})
                     </span>
-                    <ExternalLink className="w-3.5 h-3.5 opacity-85" />
+                    <ExternalLink className="w-3.5 h-3.5 opacity-85 shrink-0" />
                   </a>
                 </div>
               </div>
@@ -468,7 +469,7 @@ export const InformationView: React.FC<InformationViewProps> = ({
                       value={cpKategori}
                       onChange={(e) => setCpKategori(e.target.value)}
                       placeholder="Contoh: CP OPPKPKE / CP App OPTIMIS"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#059669]"
                     />
                   </div>
                   <div>
@@ -481,7 +482,7 @@ export const InformationView: React.FC<InformationViewProps> = ({
                       value={cpNama}
                       onChange={(e) => setCpNama(e.target.value)}
                       placeholder="Contoh: Nita / Febri"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#059669]"
                     />
                   </div>
                 </div>
@@ -497,7 +498,7 @@ export const InformationView: React.FC<InformationViewProps> = ({
                       value={cpWhatsapp}
                       onChange={(e) => setCpWhatsapp(e.target.value)}
                       placeholder="Contoh: 082225095694"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-mono-tabular focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-mono-tabular focus:outline-none focus:ring-2 focus:ring-[#059669]"
                     />
                   </div>
                   <div>
@@ -509,7 +510,7 @@ export const InformationView: React.FC<InformationViewProps> = ({
                       value={cpBidang}
                       onChange={(e) => setCpBidang(e.target.value)}
                       placeholder="Bapperida Kabupaten Blora"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#059669]"
                     />
                   </div>
                 </div>
@@ -523,7 +524,7 @@ export const InformationView: React.FC<InformationViewProps> = ({
                     value={cpTopik}
                     onChange={(e) => setCpTopik(e.target.value)}
                     placeholder="Tuliskan lingkup konsultasi yang dilayani oleh Contact Person ini..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#059669]"
                   />
                 </div>
 

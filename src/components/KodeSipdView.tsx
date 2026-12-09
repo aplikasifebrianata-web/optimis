@@ -606,7 +606,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
       className="space-y-5"
     >
       {/* HEADER BANNER KODE SIPD — 2 BARIS TERSTRUKTUR & RAPI */}
-      <div className="rounded-3xl bg-gradient-to-br from-[#1E3A8A] via-[#1D4ED8] to-[#2563EB] text-white p-5 sm:p-6 shadow-[0_14px_34px_-12px_rgba(29,78,216,0.4)] relative overflow-hidden">
+      <div className="rounded-3xl bg-gradient-to-br from-[#1E3A8A] via-[#047857] to-[#059669] text-white p-5 sm:p-6 shadow-[0_14px_34px_-12px_rgba(29,78,216,0.4)] relative overflow-hidden">
         <input
           ref={fileInputRef}
           type="file"
@@ -655,7 +655,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
               <button
                 type="button"
                 onClick={handleOpenAddModal}
-                className="px-4 py-2.5 rounded-xl bg-white text-[#1D4ED8] hover:bg-blue-50 text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition-all cursor-pointer whitespace-nowrap shrink-0"
+                className="px-4 py-2.5 rounded-xl bg-white text-[#047857] hover:bg-emerald-50 text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition-all cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Plus className="w-4 h-4 shrink-0" />
                 <span>Tambah Kode SIPD</span>
@@ -765,7 +765,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           whileHover={{ y: -5, scale: 1.01 }}
           transition={{ type: 'spring', stiffness: 340, damping: 22 }}
-          className="bg-white rounded-3xl border border-slate-200/80 hover:border-blue-300/80 p-4 shadow-xs hover:shadow-[0_18px_34px_-12px_rgba(37,99,235,0.16)] transition-shadow duration-300 flex items-start justify-between gap-3"
+          className="bg-white rounded-3xl border border-slate-200/80 hover:border-emerald-300/80 p-4 shadow-xs hover:shadow-[0_18px_34px_-12px_rgba(5, 150, 105,0.16)] transition-shadow duration-300 flex items-start justify-between gap-3"
         >
           <div>
             <p className="text-xs font-semibold text-slate-500">Master Sub Kegiatan Unik</p>
@@ -776,7 +776,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
               Dari total <strong className="text-slate-700 tabular-nums">{formatNumber(stats.totalAllCsv)}</strong> baris rincian CSV SIPD
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#059669] flex items-center justify-center shrink-0">
             <BookOpen className="w-5 h-5" />
           </div>
         </motion.div>
@@ -795,7 +795,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
               <span className="text-sm font-bold text-slate-500">SKPD</span>
             </p>
             <p className="text-[11px] text-slate-500 mt-1">
-              Mencakup <strong className="text-[#2563EB] tabular-nums">{formatNumber(stats.subUnitCount)}</strong> Sub Unit / UPTD / Puskesmas / Kel.
+              Mencakup <strong className="text-[#059669] tabular-nums">{formatNumber(stats.subUnitCount)}</strong> Sub Unit / UPTD / Puskesmas / Kel.
             </p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
@@ -858,7 +858,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari Kode Sub Kegiatan (contoh: 1.01.02.2.01.0003), Nama Sub Kegiatan, Program, Kegiatan, atau SKPD..."
-              className="w-full pl-10 pr-9 py-2.5 text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:bg-white transition-all"
+              className="w-full pl-10 pr-9 py-2.5 text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669] focus:bg-white transition-all"
             />
             {searchQuery && (
               <button
@@ -887,7 +887,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                 onClick={() => setDatasetMode('unique')}
                 className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap tabular-nums ${
                   datasetMode === 'unique'
-                    ? 'bg-white text-[#1D4ED8] shadow-xs'
+                    ? 'bg-white text-[#047857] shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -898,7 +898,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                 onClick={() => setDatasetMode('all')}
                 className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap tabular-nums ${
                   datasetMode === 'all'
-                    ? 'bg-white text-[#1D4ED8] shadow-xs'
+                    ? 'bg-white text-[#047857] shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -913,7 +913,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                 onClick={() => setViewMode('table')}
                 className={`px-3 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
                   viewMode === 'table'
-                    ? 'bg-white text-[#1D4ED8] shadow-xs'
+                    ? 'bg-white text-[#047857] shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -925,7 +925,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                 onClick={() => setViewMode('hierarchy')}
                 className={`px-3 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
                   viewMode === 'hierarchy'
-                    ? 'bg-white text-[#1D4ED8] shadow-xs'
+                    ? 'bg-white text-[#047857] shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -942,7 +942,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
             <div
               className={`p-3 rounded-2xl border transition-colors ${
                 selectedProgram !== 'ALL'
-                  ? 'bg-blue-50/40 border-blue-300'
+                  ? 'bg-emerald-50/40 border-emerald-300'
                   : 'bg-slate-50/70 border-slate-200/80'
               }`}
             >
@@ -958,7 +958,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                   setSelectedProgram(e.target.value);
                   setSelectedKegiatan('ALL');
                 }}
-                className="w-full px-3 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                className="w-full px-3 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669]"
               >
                 <option value="ALL">Semua Program ({activeOpd.singkatan})</option>
                 {programOptions.map((p) => (
@@ -972,7 +972,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
             <div
               className={`p-3 rounded-2xl border transition-colors ${
                 selectedKegiatan !== 'ALL'
-                  ? 'bg-blue-50/40 border-blue-300'
+                  ? 'bg-emerald-50/40 border-emerald-300'
                   : 'bg-slate-50/70 border-slate-200/80'
               }`}
             >
@@ -985,7 +985,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
               <select
                 value={selectedKegiatan}
                 onChange={(e) => setSelectedKegiatan(e.target.value)}
-                className="w-full px-3 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                className="w-full px-3 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669]"
               >
                 <option value="ALL">Semua Kegiatan</option>
                 {kegiatanOptions.map((k) => (
@@ -1002,7 +1002,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
             <div
               className={`p-3 rounded-2xl border transition-colors ${
                 selectedSkpd !== 'ALL'
-                  ? 'bg-blue-50/40 border-blue-300'
+                  ? 'bg-emerald-50/40 border-emerald-300'
                   : 'bg-slate-50/70 border-slate-200/80'
               }`}
             >
@@ -1022,7 +1022,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                   setSelectedProgram('ALL');
                   setSelectedKegiatan('ALL');
                 }}
-                className="w-full px-3 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                className="w-full px-3 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669]"
               >
                 <option value="ALL">Semua SKPD Kabupaten Blora</option>
                 {skpdOptions.map((s) => (
@@ -1037,7 +1037,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
             <div
               className={`p-3 rounded-2xl border transition-colors ${
                 selectedSubUnit !== 'ALL'
-                  ? 'bg-blue-50/40 border-blue-300'
+                  ? 'bg-emerald-50/40 border-emerald-300'
                   : 'bg-slate-50/70 border-slate-200/80'
               }`}
             >
@@ -1055,7 +1055,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                   setSelectedProgram('ALL');
                   setSelectedKegiatan('ALL');
                 }}
-                className="w-full px-3 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                className="w-full px-3 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669]"
               >
                 <option value="ALL">Semua Sub Unit</option>
                 {subUnitOptions.map((su) => (
@@ -1070,7 +1070,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
             <div
               className={`p-3 rounded-2xl border transition-colors ${
                 selectedProgram !== 'ALL'
-                  ? 'bg-blue-50/40 border-blue-300'
+                  ? 'bg-emerald-50/40 border-emerald-300'
                   : 'bg-slate-50/70 border-slate-200/80'
               }`}
             >
@@ -1086,7 +1086,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                   setSelectedProgram(e.target.value);
                   setSelectedKegiatan('ALL');
                 }}
-                className="w-full px-3 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                className="w-full px-3 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669]"
               >
                 <option value="ALL">Semua Program</option>
                 {programOptions.map((p) => (
@@ -1101,7 +1101,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
             <div
               className={`p-3 rounded-2xl border transition-colors ${
                 selectedKegiatan !== 'ALL'
-                  ? 'bg-blue-50/40 border-blue-300'
+                  ? 'bg-emerald-50/40 border-emerald-300'
                   : 'bg-slate-50/70 border-slate-200/80'
               }`}
             >
@@ -1114,7 +1114,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
               <select
                 value={selectedKegiatan}
                 onChange={(e) => setSelectedKegiatan(e.target.value)}
-                className="w-full px-3 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                className="w-full px-3 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669]"
               >
                 <option value="ALL">Semua Kegiatan</option>
                 {kegiatanOptions.map((k) => (
@@ -1139,7 +1139,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
             </span>
 
             {selectedSkpd !== 'ALL' && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-blue-50 text-[#1D4ED8] font-bold text-[11px] border border-blue-200/70">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-emerald-50 text-[#047857] font-bold text-[11px] border border-emerald-200/70">
                 <span>SKPD: {selectedSkpd}</span>
                 <button
                   type="button"
@@ -1147,7 +1147,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                     setSelectedSkpd('ALL');
                     setSelectedSubUnit('ALL');
                   }}
-                  className="hover:text-blue-900 cursor-pointer"
+                  className="hover:text-emerald-900 cursor-pointer"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -1183,7 +1183,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
       {/* KONTEN UTAMA: TABEL ATAU HIRARKI */}
       {isLoading ? (
         <div className="bg-white rounded-3xl border border-slate-200/80 p-12 text-center space-y-3">
-          <div className="w-10 h-10 rounded-2xl bg-blue-50 text-[#2563EB] flex items-center justify-center mx-auto animate-spin">
+          <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-[#059669] flex items-center justify-center mx-auto animate-spin">
             <RefreshCw className="w-5 h-5" />
           </div>
           <p className="text-sm font-bold text-slate-800">
@@ -1208,7 +1208,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="px-4 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  className="px-4 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
                 >
                   <Upload className="w-4 h-4" />
                   <span>Unggah CSV / Excel Kode SIPD</span>
@@ -1226,7 +1226,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="px-4 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#059669] text-white text-xs font-bold cursor-pointer"
               >
                 Reset Filter Pencarian
               </button>
@@ -1238,7 +1238,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#F8FAFF] border-b border-slate-200/90 text-[11px] font-extrabold text-slate-600 uppercase tracking-wider">
+                <tr className="bg-[#F4F9F7] border-b border-slate-200/90 text-[11px] font-extrabold text-slate-600 uppercase tracking-wider">
                   <th className="py-3.5 px-3 w-12 text-center">No</th>
                   <th className="py-3.5 px-4 w-[24%] min-w-[200px]">Instansi / Sub Unit</th>
                   <th className="py-3.5 px-4 w-[33%] min-w-[260px]">Program & Kegiatan</th>
@@ -1255,7 +1255,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                   return (
                     <tr
                       key={row.sipd_id}
-                      className="hover:bg-blue-50/35 transition-colors align-top group/row"
+                      className="hover:bg-emerald-50/35 transition-colors align-top group/row"
                     >
                       <td className="py-4 px-3 text-center tabular-nums text-slate-400 font-bold">
                         {rowNum}
@@ -1322,7 +1322,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                             type="button"
                             onClick={() => handleCopyCodeOnly(row)}
                             title="Klik untuk menyalin Kode Sub Kegiatan"
-                            className="group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-[#2563EB] text-[#1D4ED8] hover:text-white border border-blue-200/80 font-mono text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap"
+                            className="group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-[#059669] text-[#047857] hover:text-white border border-emerald-200/80 font-mono text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap"
                           >
                             <span>{row.kode_sub_kegiatan}</span>
                             {copiedId === `code-${row.sipd_id}` ? (
@@ -1346,7 +1346,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                           <button
                             type="button"
                             onClick={() => onUseSipdInMatrix(row)}
-                            className="px-3 py-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[11px] font-bold inline-flex items-center gap-1 shadow-xs transition-all cursor-pointer whitespace-nowrap shrink-0"
+                            className="px-3 py-1.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-[11px] font-bold inline-flex items-center gap-1 shadow-xs transition-all cursor-pointer whitespace-nowrap shrink-0"
                             title="Gunakan Kode & Nomenklatur ini untuk Input Data Matriks"
                           >
                             <span>Pakai ke Matriks</span>
@@ -1408,7 +1408,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
           </div>
 
           {/* FOOTER PAGINASI TABEL */}
-          <div className="px-4 py-3.5 bg-[#F8FAFF] border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="px-4 py-3.5 bg-[#F4F9F7] border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
             <p className="text-slate-600">
               Menampilkan baris{' '}
               <strong className="text-slate-900 tabular-nums">
@@ -1419,7 +1419,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                 {formatNumber(Math.min(currentPage * pageSize, filteredRows.length))}
               </strong>{' '}
               dari total{' '}
-              <strong className="text-[#1D4ED8] tabular-nums">{formatNumber(filteredRows.length)}</strong> data
+              <strong className="text-[#047857] tabular-nums">{formatNumber(filteredRows.length)}</strong> data
             </p>
 
             <div className="flex items-center gap-1.5">
@@ -1433,7 +1433,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                 <span>Sebelumnya</span>
               </button>
 
-              <span className="px-3 py-1.5 rounded-xl bg-blue-50 text-[#1D4ED8] tabular-nums font-bold border border-blue-200/70 whitespace-nowrap">
+              <span className="px-3 py-1.5 rounded-xl bg-emerald-50 text-[#047857] tabular-nums font-bold border border-emerald-200/70 whitespace-nowrap">
                 Hal {currentPage} / {formatNumber(totalPages)}
               </span>
 
@@ -1453,14 +1453,14 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
         /* MODE HIRARKI POHON (SKPD -> PROGRAM -> KEGIATAN -> SUB KEGIATAN) */
         <div className="space-y-4">
           {filteredRows.length > 300 && (
-            <div className="p-3.5 rounded-2xl bg-blue-50 border border-blue-200/80 text-xs text-[#1D4ED8] flex items-center justify-between gap-2">
+            <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200/80 text-xs text-[#047857] flex items-center justify-between gap-2">
               <span>
                 Mode Hirarki menampilkan <strong>300</strong> sub kegiatan pertama agar tetap ringan. Gunakan filter SKPD atau pencarian di atas untuk mempersempit tampilan pohon.
               </span>
               <button
                 type="button"
                 onClick={() => setViewMode('table')}
-                className="px-3 py-1 rounded-lg bg-[#2563EB] text-white font-bold shrink-0 cursor-pointer"
+                className="px-3 py-1 rounded-lg bg-[#059669] text-white font-bold shrink-0 cursor-pointer"
               >
                 Buka Mode Tabel Penuh
               </button>
@@ -1534,7 +1534,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleCopyCodeOnly(sub)}
-                                    className="px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 text-[#1D4ED8] font-mono text-[11px] font-extrabold border border-blue-200/70 shrink-0 cursor-pointer"
+                                    className="px-2 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-[#047857] font-mono text-[11px] font-extrabold border border-emerald-200/70 shrink-0 cursor-pointer"
                                     title="Klik untuk salin kode"
                                   >
                                     {sub.kode_sub_kegiatan}
@@ -1548,7 +1548,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => onUseSipdInMatrix(sub)}
-                                    className="px-2.5 py-1 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                                    className="px-2.5 py-1 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                                   >
                                     <span>Pakai ke Matriks</span>
                                     <ArrowUpRight className="w-3 h-3" />
@@ -1593,7 +1593,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
               onClick={(e) => e.stopPropagation()}
               className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full overflow-hidden"
             >
-              <div className="px-6 py-4 bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] text-white flex items-center justify-between">
+              <div className="px-6 py-4 bg-gradient-to-r from-[#1E3A8A] to-[#059669] text-white flex items-center justify-between">
                 <div>
                   <span className="text-[11px] font-mono uppercase text-blue-200">
                     Detail Referensi 13 Kolom SIPD
@@ -1624,7 +1624,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                     <span className="text-[10px] font-bold text-slate-400 uppercase">
                       2–3. Kode & Nama SKPD
                     </span>
-                    <p className="font-mono font-bold text-[#1D4ED8]">
+                    <p className="font-mono font-bold text-[#047857]">
                       {detailItem.kode_skpd}
                     </p>
                     <p className="font-bold text-slate-900">{detailItem.nama_skpd}</p>
@@ -1634,7 +1634,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                     <span className="text-[10px] font-bold text-slate-400 uppercase">
                       4–5. Kode & Nama Sub Unit
                     </span>
-                    <p className="font-mono font-bold text-[#1D4ED8]">
+                    <p className="font-mono font-bold text-[#047857]">
                       {detailItem.kode_sub_unit}
                     </p>
                     <p className="font-bold text-slate-900">{detailItem.nama_sub_unit}</p>
@@ -1646,7 +1646,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                     6–7. Kode & Nama Bidang Urusan
                   </span>
                   <p className="font-bold text-slate-900">
-                    <span className="font-mono text-[#1D4ED8] mr-2">
+                    <span className="font-mono text-[#047857] mr-2">
                       [{detailItem.kode_bidang_urusan}]
                     </span>
                     {detailItem.nama_bidang_urusan}
@@ -1677,11 +1677,11 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-blue-50 border border-blue-200 space-y-1">
-                  <span className="text-[10px] font-bold text-[#2563EB] uppercase">
+                <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1">
+                  <span className="text-[10px] font-bold text-[#059669] uppercase">
                     12–13. Kode & Nama Sub Kegiatan
                   </span>
-                  <p className="font-mono text-sm font-extrabold text-[#1D4ED8]">
+                  <p className="font-mono text-sm font-extrabold text-[#047857]">
                     {detailItem.kode_sub_kegiatan}
                   </p>
                   <p className="text-sm font-bold text-slate-900">
@@ -1708,7 +1708,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                       setDetailItem(null);
                       onUseSipdInMatrix(target);
                     }}
-                    className="px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                   >
                     <span>Gunakan di Input Matriks</span>
                     <ArrowUpRight className="w-4 h-4" />
@@ -1736,7 +1736,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
               onSubmit={handleSubmitForm}
               className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-3xl w-full overflow-hidden"
             >
-              <div className="px-6 py-4 bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] text-white flex items-center justify-between">
+              <div className="px-6 py-4 bg-gradient-to-r from-[#1E3A8A] to-[#059669] text-white flex items-center justify-between">
                 <div>
                   <h3 className="text-base font-extrabold">
                     {editingItem ? 'Edit Referensi Kode SIPD' : 'Tambah Referensi Kode SIPD Baru'}
@@ -1763,7 +1763,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                     type="text"
                     value={formNamaUrusan}
                     onChange={(e) => setFormNamaUrusan(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#059669]"
                   />
                 </div>
 
@@ -1914,7 +1914,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                       value={formKodeSubKegiatan}
                       onChange={(e) => setFormKodeSubKegiatan(e.target.value)}
                       placeholder="1.01.02.2.01.0003"
-                      className="w-full px-3.5 py-2 rounded-xl border border-blue-300 bg-blue-50/40 font-mono font-bold text-[#1D4ED8]"
+                      className="w-full px-3.5 py-2 rounded-xl border border-emerald-300 bg-emerald-50/40 font-mono font-bold text-[#047857]"
                     />
                   </div>
                   <div className="sm:col-span-2">
@@ -1943,7 +1943,7 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold cursor-pointer"
                 >
                   Simpan Kode SIPD
                 </button>

@@ -4,11 +4,22 @@
   :root {
     --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
+    --crm-canvas: #F7FAF9;
+    --crm-surface: #FFFFFF;
+    --crm-sidebar-top: #0E4D39;
+    --crm-sidebar-mid: #0A3628;
+    --crm-sidebar-bot: #071F17;
+    --crm-accent: #059669;
+    --crm-accent-dark: #047857;
+    --crm-accent-deep: #065F46;
+    --crm-selection-bg: #A7F3D0;
+    --crm-selection-text: #064E3B;
   }
 
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    scroll-behavior: smooth;
   }
 
   /* Ukuran teks otomatis disesuaikan sedikit lebih besar di layar HP agar nyaman dibaca */
@@ -20,10 +31,28 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: #F8FAFC;
+    background-color: var(--crm-canvas);
     color: #0F172A;
     overflow-x: hidden;
     line-height: 1.5;
+    accent-color: #059669;
+  }
+
+  /* Warna text selection khas emerald CRM V10 */
+  ::selection {
+    background-color: var(--crm-selection-bg);
+    color: var(--crm-selection-text);
+  }
+
+  ::-moz-selection {
+    background-color: var(--crm-selection-bg);
+    color: var(--crm-selection-text);
+  }
+
+  input,
+  textarea,
+  select {
+    caret-color: #059669;
   }
 
   .font-mono-tabular {
@@ -35,6 +64,28 @@
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* Sidebar deep forest glass gradient (CRM Dashboard V10) */
+.crm-sidebar-surface {
+  background:
+    radial-gradient(120% 55% at 15% 0%, rgba(16, 185, 129, 0.28) 0%, rgba(16, 185, 129, 0) 62%),
+    radial-gradient(90% 45% at 85% 95%, rgba(5, 150, 105, 0.16) 0%, rgba(5, 150, 105, 0) 60%),
+    linear-gradient(180deg, #0E4D39 0%, #0A3628 48%, #071F17 100%);
+}
+
+/* Soft elevated card hover utility matching CRM V10 */
+.crm-card {
+  background-color: #FFFFFF;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  box-shadow: 0 1px 2px rgba(6, 78, 59, 0.03), 0 8px 24px -10px rgba(6, 78, 59, 0.07);
+  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.crm-card:hover {
+  border-color: rgba(16, 185, 129, 0.28);
+  box-shadow: 0 4px 12px -2px rgba(6, 78, 59, 0.06), 0 18px 34px -14px rgba(5, 150, 105, 0.16);
 }
 
 /* Sembunyikan scrollbar horizontal pada dock mobile namun tetap bisa di-scroll halus */
@@ -50,26 +101,26 @@
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
 }
 
-/* Custom subtle scrollbar */
+/* Custom subtle emerald-tinted scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #F1F5F9;
+  background: #EDF3F1;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+  background: #B8CEC6;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: #059669;
 }
 
-/* Dashboard V18 Shimmer & Glass Card Animations */
+/* CRM V10 Mint Shimmer Animations */
 @keyframes v18ShimmerSweep {
   0% {
     transform: translateX(-100%);
@@ -82,7 +133,7 @@
 .v18-shimmer-block {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #E6EEFF 0%, #EDF2FF 50%, #E2E8F8 100%);
+  background: linear-gradient(135deg, #E2F2EC 0%, #ECF7F3 50%, #D9ECE5 100%);
 }
 
 .v18-shimmer-block::after {
@@ -92,16 +143,16 @@
   background: linear-gradient(
     90deg,
     rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.75) 50%,
+    rgba(255, 255, 255, 0.78) 50%,
     rgba(255, 255, 255, 0) 100%
   );
-  animation: v18ShimmerSweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: v18ShimmerSweep 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 .v18-shimmer-subtle {
   position: relative;
   overflow: hidden;
-  background: #EEF2FA;
+  background: #EAF3F0;
 }
 
 .v18-shimmer-subtle::after {
@@ -111,8 +162,8 @@
   background: linear-gradient(
     90deg,
     rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.8) 50%,
+    rgba(255, 255, 255, 0.82) 50%,
     rgba(255, 255, 255, 0) 100%
   );
-  animation: v18ShimmerSweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: v18ShimmerSweep 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }

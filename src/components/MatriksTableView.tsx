@@ -19,6 +19,7 @@ import {
   Building2,
   Sparkles,
   Wallet,
+  SlidersHorizontal,
 } from 'lucide-react';
 import {
   EnrichedMatrixRow,
@@ -27,7 +28,12 @@ import {
   UserRole,
 } from '../types/oppkpke';
 import { STRATEGI_OPPKPKE_LIST } from '../data/bloraSeedData';
-import { formatDateTimeID, formatNumber, formatRupiah } from '../utils/formatters';
+import {
+  formatDateTimeID,
+  formatNumber,
+  formatRupiah,
+  formatRupiahCompact,
+} from '../utils/formatters';
 import {
   downloadAdminImportTemplate,
   EXCEL_TEMPLATE_COLUMNS_SPEC,
@@ -79,6 +85,14 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
     null
   );
   const [uploadedFileName, setUploadedFileName] = useState<string>('');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  const activeMobileFilterCount = [
+    userRole === 'ADMIN' && selectedOpdFilter !== 'ALL',
+    selectedStrategi !== 'ALL',
+    selectedSemStatus !== 'ALL',
+    userRole === 'ADMIN' && sortBy !== 'opd_asc',
+  ].filter(Boolean).length;
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -255,90 +269,125 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
       className="space-y-6"
     >
       {/* Banner Header & Tombol Aksi */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-[0_8px_25px_-8px_rgba(15,23,42,0.05)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-6 shadow-[0_8px_25px_-8px_rgba(15,23,42,0.05)] flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-[#2563EB] mb-1">
-            {activePeriode.nama_periode}
+          <p className="text-[11px] sm:text-xs font-semibold text-[#059669] mb-0.5 sm:mb-1">
+            {activePeriode.nama_periode} · Semester {selectedSemester}
           </p>
-          <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-snug">
+          <h2 className="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 leading-snug">
             {userRole === 'ADMIN'
-              ? 'Data Matriks Seluruh Perangkat Daerah (OPD)'
-              : `Matriks OPD — ${activeOpd.nama_opd}`}
+              ? 'Data Matriks Seluruh OPD'
+              : `Matriks OPD — ${activeOpd.singkatan}`}
           </h2>
-          <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+          <p className="text-xs text-slate-500 mt-1 leading-relaxed line-clamp-2 sm:line-clamp-none">
             {userRole === 'ADMIN' ? (
               <>
                 Rekapitulasi matriks program, kegiatan, dan sub kegiatan seluruh Perangkat Daerah. Gunakan fitur <strong>Import Excel</strong> sesuai template standar atau <strong>Ekspor (.xlsx)</strong>.
               </>
             ) : (
               <>
-                Klik tombol <strong>+ Input Data Matriks</strong> atau <strong>Edit</strong> pada baris tabel untuk mengisi data matriks dan realisasi. Data yang sudah <strong>Terverifikasi</strong> otomatis terkunci.
+                Klik tombol <strong>+ Input Data Matriks</strong> atau <strong>Edit</strong> untuk mengisi matriks dan realisasi. Data yang sudah <strong>Terverifikasi</strong> otomatis terkunci.
               </>
             )}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-start lg:self-center">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-2.5 shrink-0 w-full lg:w-auto">
           {/* Tombol Input Data Matriks hanya ditampilkan untuk OPD (dihapus pada laman Admin) */}
           {userRole === 'OPD' && (
             <button
               type="button"
               onClick={() => onOpenInputModal(null)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] hover:from-[#1D4ED8] hover:to-[#1E40AF] rounded-xl shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="w-full sm:w-auto min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-gradient-to-r from-[#059669] to-[#047857] hover:from-[#047857] hover:to-[#065F46] rounded-xl shadow-[0_8px_20px_-6px_rgba(5,150,105,0.5)] transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Input Data Matriks</span>
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => {
-              setPreviewExcelRows(null);
-              setUploadedFileName('');
-              setShowImportModal(true);
-            }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#2563EB] bg-blue-50 border border-blue-200/80 rounded-xl hover:bg-blue-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Upload className="w-4 h-4" />
-            <span>Import Excel</span>
-          </button>
+          <div className="grid grid-cols-2 sm:flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setPreviewExcelRows(null);
+                setUploadedFileName('');
+                setShowImportModal(true);
+              }}
+              className="min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 text-xs font-semibold text-[#059669] bg-emerald-50 border border-emerald-200/80 rounded-xl hover:bg-emerald-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Upload className="w-4 h-4 shrink-0" />
+              <span>Import Excel</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              const fn = exportMatrixToExcel(
-                userRole === 'OPD' ? 'per_opd' : 'all_matrix',
-                filteredRows,
-                activePeriode.tahun,
-                userRole === 'OPD' ? activeOpd : null
-              );
-              onShowToast('success', `Berhasil mengunduh ${fn}`);
-            }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-            <span>Ekspor (.xlsx)</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                const fn = exportMatrixToExcel(
+                  userRole === 'OPD' ? 'per_opd' : 'all_matrix',
+                  filteredRows,
+                  activePeriode.tahun,
+                  userRole === 'OPD' ? activeOpd : null
+                );
+                onShowToast('success', `Berhasil mengunduh ${fn}`);
+              }}
+              className="min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>Ekspor (.xlsx)</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Filter Bar & Pencarian */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-[0_8px_25px_-8px_rgba(15,23,42,0.04)]">
+      {/* Filter Bar & Pencarian (Ringkas dengan Toggle Filter di Mobile, Penuh di Desktop) */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-4 shadow-[0_8px_25px_-8px_rgba(15,23,42,0.04)] space-y-3 md:space-y-0">
+        {/* Baris Search + Tombol Filter Mobile */}
+        <div className="flex items-center gap-2 md:hidden">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari kode rekening, subkegiatan..."
+              className="w-full h-11 pl-9 pr-3 text-xs text-slate-900 bg-[#F4F9F7] border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669] focus:bg-white"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => setMobileFiltersOpen((prev) => !prev)}
+            className={`h-11 px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer ${
+              mobileFiltersOpen || activeMobileFilterCount > 0
+                ? 'bg-emerald-50 border-emerald-300 text-[#047857]'
+                : 'bg-[#F4F9F7] border-slate-200 text-slate-700'
+            }`}
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+            <span>Filter</span>
+            {activeMobileFilterCount > 0 && (
+              <span className="w-4.5 h-4.5 rounded-full bg-[#059669] text-white text-[10px] font-bold flex items-center justify-center">
+                {activeMobileFilterCount}
+              </span>
+            )}
+          </button>
+        </div>
+
         <div
-          className={`grid grid-cols-1 md:grid-cols-2 ${
+          className={`${
+            mobileFiltersOpen ? 'grid' : 'hidden md:grid'
+          } grid-cols-1 md:grid-cols-2 ${
             userRole === 'ADMIN' ? 'lg:grid-cols-5' : 'lg:grid-cols-4'
-          } gap-3 items-center`}
+          } gap-2.5 sm:gap-3 items-center`}
         >
-          {/* Pencarian */}
-          <div className="relative">
+          {/* Pencarian (Desktop) */}
+          <div className="relative hidden md:block">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari kode rekening, subkegiatan, lokasi..."
-              className="w-full h-10 pl-9 pr-3 text-xs text-slate-900 bg-[#F8FAFF] border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:bg-white"
+              className="w-full h-10 pl-9 pr-3 text-xs text-slate-900 bg-[#F4F9F7] border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669] focus:bg-white"
             />
           </div>
 
@@ -347,7 +396,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
             <select
               value={selectedOpdFilter}
               onChange={(e) => setSelectedOpdFilter(e.target.value)}
-              className="w-full h-10 px-3 text-xs font-medium text-slate-700 bg-[#F8FAFF] border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              className="w-full h-10 px-3 text-xs font-medium text-slate-700 bg-[#F4F9F7] border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669]"
             >
               <option value="ALL">Semua Perangkat Daerah ({allOpds.length} OPD)</option>
               {allOpds.map((o) => (
@@ -358,11 +407,11 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
             </select>
           ) : (
             <div
-              className="w-full h-10 px-3.5 text-xs font-medium text-slate-700 bg-blue-50/50 border border-blue-200/60 rounded-xl flex items-center gap-1.5 truncate"
+              className="w-full h-10 px-3.5 text-xs font-medium text-slate-700 bg-emerald-50/50 border border-emerald-200/60 rounded-xl flex items-center gap-1.5 truncate"
               title={activeOpd.nama_opd}
             >
               <span className="text-slate-500 shrink-0">Instansi:</span>
-              <strong className="text-[#1D4ED8] truncate">{activeOpd.singkatan}</strong>
+              <strong className="text-[#047857] truncate">{activeOpd.singkatan}</strong>
             </div>
           )}
 
@@ -370,7 +419,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
           <select
             value={selectedStrategi}
             onChange={(e) => setSelectedStrategi(e.target.value)}
-            className="w-full h-10 px-3 text-xs font-medium text-slate-700 bg-[#F8FAFF] border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+            className="w-full h-10 px-3 text-xs font-medium text-slate-700 bg-[#F4F9F7] border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669]"
           >
             <option value="ALL">Semua Strategi OPPKPKE (3 Strategi)</option>
             {STRATEGI_OPPKPKE_LIST.map((st) => (
@@ -384,7 +433,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
           <select
             value={selectedSemStatus}
             onChange={(e) => setSelectedSemStatus(e.target.value)}
-            className="w-full h-10 px-3 text-xs font-medium text-slate-700 bg-[#F8FAFF] border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+            className="w-full h-10 px-3 text-xs font-medium text-slate-700 bg-[#F4F9F7] border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669]"
           >
             <option value="ALL">Semua Status Verifikasi Semester {selectedSemester}</option>
             <option value="Terverifikasi">Terverifikasi (Terkunci)</option>
@@ -397,12 +446,12 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
           {/* Fungsi Sort By (Khusus Laman Admin di Filter Bar Utama) */}
           {userRole === 'ADMIN' && (
             <div className="relative">
-              <ArrowUpDown className="w-3.5 h-3.5 text-[#2563EB] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ArrowUpDown className="w-3.5 h-3.5 text-[#059669] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
                 aria-label="Sort By Data Matriks"
-                className="w-full h-10 pl-8 pr-3 text-xs font-semibold text-slate-800 bg-[#F8FAFF] border border-blue-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB] cursor-pointer"
+                className="w-full h-10 pl-8 pr-3 text-xs font-semibold text-slate-800 bg-[#F4F9F7] border border-emerald-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669] cursor-pointer"
               >
                 <option value="date_desc">Sort By: Tanggal Pengisian (Terbaru)</option>
                 <option value="date_asc">Sort By: Tanggal Pengisian (Terlama)</option>
@@ -424,26 +473,189 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
         </div>
       </div>
 
-      {/* Tabel Matriks Modern */}
+      {/* Daftar Matriks: Tampilan Kartu Dinamis di Mobile + Tabel Penuh di Desktop */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_8px_25px_-8px_rgba(15,23,42,0.05)] overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-[#F8FAFF]">
+        <div className="px-4 sm:px-5 py-3 sm:py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-[#F4F9F7]">
           <div className="text-xs font-semibold text-slate-700">
-            Menampilkan <span className="font-mono-tabular text-[#2563EB]">{filteredRows.length}</span> Sub Kegiatan ·{' '}
-            <span className="text-[#1D4ED8]">
+            Menampilkan <span className="font-mono-tabular text-[#059669]">{filteredRows.length}</span> Sub Kegiatan ·{' '}
+            <span className="text-[#047857]">
               {selectedSemester === 1
-                ? `TA ${activePeriode.tahun} — Semester 1 (Januari–Juni)`
-                : `TA ${activePeriode.tahun} — Semester 1 & Semester 2`}
+                ? `TA ${activePeriode.tahun} — Sem 1`
+                : `TA ${activePeriode.tahun} — Sem 1 & 2`}
             </span>
           </div>
-          <div className="text-[11px] text-slate-500">
-            Klik pada <strong className="text-slate-700">Nama OPD</strong> atau <strong className="text-[#2563EB]">Kode Rekening</strong> untuk membuka preview rincian lengkap matriks
+          <div className="hidden sm:block text-[11px] text-slate-500">
+            Klik pada <strong className="text-slate-700">Nama OPD</strong> atau <strong className="text-[#059669]">Kode Rekening</strong> untuk membuka preview rincian lengkap matriks
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* TAMPILAN KARTU DINAMIS KHUSUS MOBILE (< md) */}
+        <div className="md:hidden divide-y divide-slate-100">
+          {filteredRows.length === 0 ? (
+            <div className="py-12 px-4 text-center text-xs text-slate-500">
+              {userRole === 'ADMIN' ? (
+                <>Tidak ada baris matriks yang sesuai filter pencarian.</>
+              ) : (
+                <>
+                  Tidak ada baris matriks yang sesuai. Tap tombol <strong>Input Data Matriks</strong> di atas untuk menambahkan subkegiatan baru.
+                </>
+              )}
+            </div>
+          ) : (
+            filteredRows.map((row) => {
+              const activeSem = selectedSemester === 1 ? row.sem1 : row.sem2;
+              const isVerifiedLocked = activeSem.status_verifikasi === 'Terverifikasi';
+              const isAnySemVerified =
+                row.sem1.status_verifikasi === 'Terverifikasi' ||
+                row.sem2.status_verifikasi === 'Terverifikasi';
+              const paguAcuan =
+                (Number(row.alokasi_anggaran_perubahan) || 0) > 0
+                  ? Number(row.alokasi_anggaran_perubahan) || 0
+                  : Number(row.alokasi_anggaran) || 0;
+              const realisasiTampil =
+                selectedSemester === 1
+                  ? Number(row.sem1.realisasi) || 0
+                  : (Number(row.sem1.realisasi) || 0) + (Number(row.sem2.realisasi) || 0);
+              const completionPct = row.completion_percentage ?? 0;
+
+              return (
+                <div key={row.matrix_id} className="p-4 space-y-3 bg-white">
+                  {/* Baris 1: Kode Rekening (Tap untuk Preview) + Status */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => setDetailModalRow(row)}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 text-[#047857] border border-emerald-200/80 font-mono-tabular text-[11px] font-bold cursor-pointer active:scale-95 transition-transform"
+                      >
+                        <span>{row.kode}</span>
+                        <Eye className="w-3 h-3 shrink-0" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDetailModalRow(row)}
+                        className="text-[11px] font-bold text-slate-700 hover:text-[#059669] truncate max-w-[140px] cursor-pointer"
+                      >
+                        {row.singkatan_opd}
+                      </button>
+                    </div>
+                    <div className="shrink-0">
+                      <StatusIndicator status={activeSem.status_verifikasi} />
+                    </div>
+                  </div>
+
+                  {/* Baris 2: Judul Sub Kegiatan & Lokasi */}
+                  <div
+                    onClick={() => setDetailModalRow(row)}
+                    className="space-y-1 cursor-pointer"
+                  >
+                    <p className="text-[13px] font-bold text-slate-900 leading-snug line-clamp-2">
+                      {row.sub_kegiatan}
+                    </p>
+                    <p className="text-[11px] text-slate-500 line-clamp-1">
+                      {row.strategi} · {row.lokasi || 'Lokasi belum diisi'}
+                    </p>
+                  </div>
+
+                  {/* Baris 3: Ringkasan Anggaran & Realisasi (2 Kolom Rapi) */}
+                  <div className="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-[#F4F9F7] border border-emerald-950/[0.06]">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-medium text-slate-500">Alokasi Pagu</p>
+                      <p className="text-xs font-bold font-mono-tabular text-slate-900 truncate mt-0.5">
+                        {formatRupiahCompact(paguAcuan)}
+                      </p>
+                    </div>
+                    <div className="min-w-0 border-l border-emerald-950/[0.08] pl-2.5">
+                      <p className="text-[10px] font-medium text-slate-500">
+                        {selectedSemester === 1 ? 'Realisasi Sem 1' : 'Realisasi Final'}
+                      </p>
+                      <p className="text-xs font-bold font-mono-tabular text-[#047857] truncate mt-0.5">
+                        {formatRupiahCompact(realisasiTampil)}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Baris 4: Progres Kelengkapan */}
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-[10.5px] font-semibold text-slate-500 shrink-0">
+                      Kelengkapan
+                    </span>
+                    <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${
+                          completionPct === 100
+                            ? 'bg-emerald-500'
+                            : completionPct >= 60
+                            ? 'bg-teal-500'
+                            : 'bg-amber-500'
+                        }`}
+                        style={{ width: `${Math.max(5, completionPct)}%` }}
+                      />
+                    </div>
+                    <span className="text-[11px] font-bold font-mono-tabular text-slate-700 shrink-0">
+                      {completionPct}%
+                    </span>
+                  </div>
+
+                  {/* Baris 5: Tombol Aksi Thumb-Friendly */}
+                  <div className="flex items-center gap-2 pt-1">
+                    {userRole === 'OPD' &&
+                      (isVerifiedLocked ? (
+                        <div className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl">
+                          <Lock className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>Terkunci</span>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => onOpenInputModal(row)}
+                          className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#059669] to-[#047857] rounded-xl shadow-xs active:scale-[0.98] transition-all cursor-pointer"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          <span>{selectedSemester === 2 ? 'Isi Semester 2' : 'Edit Matriks'}</span>
+                        </button>
+                      ))}
+
+                    <button
+                      type="button"
+                      onClick={() => setDetailModalRow(row)}
+                      className={`${
+                        userRole === 'ADMIN' ? 'flex-1' : ''
+                      } min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl active:scale-[0.98] transition-all cursor-pointer`}
+                    >
+                      <Eye className="w-3.5 h-3.5 text-[#059669]" />
+                      <span>Rincian</span>
+                    </button>
+
+                    {userRole === 'OPD' && (
+                      <button
+                        type="button"
+                        disabled={isAnySemVerified}
+                        onClick={() => {
+                          if (!isAnySemVerified) setConfirmDeleteRow(row);
+                        }}
+                        aria-label="Hapus Matriks"
+                        className={`min-h-[40px] w-10 inline-flex items-center justify-center rounded-xl transition-colors ${
+                          isAnySemVerified
+                            ? 'text-slate-300 bg-slate-100 cursor-not-allowed'
+                            : 'text-rose-600 bg-rose-50 border border-rose-200/70 active:scale-95 cursor-pointer'
+                        }`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* TAMPILAN TABEL LENGKAP DESKTOP (md+) */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200/80 bg-[#F8FAFF] text-[11px] font-semibold text-slate-600">
+              <tr className="border-b border-slate-200/80 bg-[#F4F9F7] text-[11px] font-semibold text-slate-600">
                 <th className="py-3.5 px-3 w-10 text-center">No</th>
                 <th className="py-3.5 px-3.5 min-w-[140px]">OPD & Strategi OPPKPKE</th>
                 <th className="py-3.5 px-3.5 min-w-[200px]">Kode Rekening, Program & Sub Kegiatan</th>
@@ -495,7 +707,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                   return (
                     <tr
                       key={row.matrix_id}
-                      className="hover:bg-blue-50/30 transition-colors align-top"
+                      className="hover:bg-emerald-50/30 transition-colors align-top"
                     >
                       <td className="py-4 px-3 text-center font-mono-tabular text-slate-400">
                         {index + 1}
@@ -509,15 +721,15 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                           className="text-left group/opd cursor-pointer focus:outline-none block w-full"
                           title={`Klik Nama OPD (${row.nama_opd}) untuk membuka preview rincian lengkap matriks`}
                         >
-                          <span className="inline-flex items-center gap-1 font-bold text-slate-900 group-hover/opd:text-[#2563EB] group-hover/opd:underline transition-colors">
+                          <span className="inline-flex items-center gap-1 font-bold text-slate-900 group-hover/opd:text-[#059669] group-hover/opd:underline transition-colors">
                             <span>{row.singkatan_opd}</span>
-                            <Eye className="w-3 h-3 opacity-0 group-hover/opd:opacity-100 text-[#2563EB] transition-opacity shrink-0" />
+                            <Eye className="w-3 h-3 opacity-0 group-hover/opd:opacity-100 text-[#059669] transition-opacity shrink-0" />
                           </span>
-                          <span className="block text-[11px] text-slate-500 group-hover/opd:text-[#1D4ED8] line-clamp-1 mt-0.5 transition-colors">
+                          <span className="block text-[11px] text-slate-500 group-hover/opd:text-[#047857] line-clamp-1 mt-0.5 transition-colors">
                             {row.nama_opd}
                           </span>
                         </button>
-                        <p className="text-[11px] text-[#2563EB] font-medium mt-1.5">
+                        <p className="text-[11px] text-[#059669] font-medium mt-1.5">
                           {row.strategi}
                         </p>
                       </td>
@@ -528,7 +740,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                           <button
                             type="button"
                             onClick={() => setDetailModalRow(row)}
-                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-blue-50 hover:bg-[#2563EB] text-[#2563EB] hover:text-white border border-blue-200/80 hover:border-[#2563EB] font-mono-tabular text-[11px] font-bold transition-all cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-emerald-50 hover:bg-[#059669] text-[#059669] hover:text-white border border-emerald-200/80 hover:border-[#059669] font-mono-tabular text-[11px] font-bold transition-all cursor-pointer"
                             title={`Klik Kode Rekening (${row.kode}) untuk membuka preview rincian lengkap matriks`}
                           >
                             <span>{row.kode}</span>
@@ -638,7 +850,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                       <td className="py-4 px-3.5 text-[11px] text-slate-600 space-y-1.5">
                         <div>
                           {selectedSemester === 2 && (
-                            <span className="font-semibold text-[#2563EB] block text-[10px]">
+                            <span className="font-semibold text-[#059669] block text-[10px]">
                               Semester 1:
                             </span>
                           )}
@@ -680,7 +892,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                                 row.completion_percentage === 100
                                   ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                   : (row.completion_percentage ?? 0) >= 60
-                                  ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                   : 'bg-amber-50 text-amber-700 border border-amber-200'
                               }`}
                             >
@@ -697,7 +909,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                                 row.completion_percentage === 100
                                   ? 'bg-emerald-500'
                                   : (row.completion_percentage ?? 0) >= 60
-                                  ? 'bg-gradient-to-r from-blue-500 to-indigo-600'
+                                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600'
                                   : 'bg-amber-500'
                               }`}
                               style={{ width: `${Math.max(5, row.completion_percentage ?? 0)}%` }}
@@ -727,7 +939,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                             className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
                             title="Lihat Rincian Matriks"
                           >
-                            <Eye className="w-3.5 h-3.5 text-[#2563EB]" />
+                            <Eye className="w-3.5 h-3.5 text-[#059669]" />
                             <span>Rincian</span>
                           </button>
                         ) : (
@@ -745,7 +957,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onOpenInputModal(row)}
-                                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] rounded-xl hover:from-[#1D4ED8] hover:to-[#1E40AF] shadow-xs transition-all whitespace-nowrap cursor-pointer"
+                                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-[#059669] to-[#047857] rounded-xl hover:from-[#047857] hover:to-[#065F46] shadow-xs transition-all whitespace-nowrap cursor-pointer"
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
                                 <span>{selectedSemester === 2 ? 'Isi smt 2' : 'Edit'}</span>
@@ -836,11 +1048,11 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                 <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-200/80">
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 text-[#1D4ED8] border border-blue-200 font-mono-tabular font-bold text-xs">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-[#047857] border border-emerald-200 font-mono-tabular font-bold text-xs">
                         {detailModalRow.kode || '-'}
                       </span>
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-bold text-xs">
-                        <Building2 className="w-3.5 h-3.5 text-[#2563EB]" />
+                        <Building2 className="w-3.5 h-3.5 text-[#059669]" />
                         <span>
                           {detailModalRow.singkatan_opd} — {detailModalRow.nama_opd}
                         </span>
@@ -855,7 +1067,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                     <div className="text-xs text-slate-600 space-y-0.5 pt-0.5">
                       <p>
                         <strong className="text-slate-800">Strategi OPPKPKE:</strong>{' '}
-                        <span className="text-[#2563EB] font-semibold">{detailModalRow.strategi}</span>
+                        <span className="text-[#059669] font-semibold">{detailModalRow.strategi}</span>
                       </p>
                       <p>
                         <strong className="text-slate-800">Program:</strong> {detailModalRow.program || '-'}
@@ -875,10 +1087,10 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                 </div>
 
                 {/* Progress Bar Kelengkapan Pengisian */}
-                <div className="p-3.5 bg-[#F8FAFF] rounded-2xl border border-slate-200/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="p-3.5 bg-[#F4F9F7] rounded-2xl border border-slate-200/80 flex flex-wrap items-center justify-between gap-3 text-xs">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-slate-700">Tingkat Kelengkapan Matriks:</span>
-                    <span className="font-mono-tabular font-bold text-[#2563EB]">
+                    <span className="font-mono-tabular font-bold text-[#059669]">
                       {detailModalRow.completion_percentage ?? 0}%
                     </span>
                     <span
@@ -886,7 +1098,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                         detailModalRow.completion_percentage === 100
                           ? 'bg-emerald-100 text-emerald-800'
                           : (detailModalRow.completion_percentage ?? 0) >= 60
-                          ? 'bg-blue-100 text-blue-800'
+                          ? 'bg-emerald-100 text-emerald-800'
                           : 'bg-amber-100 text-amber-800'
                       }`}
                     >
@@ -902,7 +1114,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                       className={`h-full rounded-full transition-all duration-300 ${
                         detailModalRow.completion_percentage === 100
                           ? 'bg-emerald-500'
-                          : 'bg-blue-600'
+                          : 'bg-emerald-600'
                       }`}
                       style={{ width: `${Math.max(5, detailModalRow.completion_percentage ?? 0)}%` }}
                     />
@@ -915,7 +1127,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                     1. Rincian Aktivitas Real (Langsung, Tidak Langsung & Penunjang)
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-xs">
-                    <div className="p-3.5 rounded-2xl bg-[#F8FAFF] border border-slate-200/80 space-y-2">
+                    <div className="p-3.5 rounded-2xl bg-[#F4F9F7] border border-slate-200/80 space-y-2">
                       <div>
                         <p className="font-bold text-slate-800 mb-1">
                           Aktivitas Real Langsung (Semester 1)
@@ -936,7 +1148,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                       )}
                     </div>
 
-                    <div className="p-3.5 rounded-2xl bg-[#F8FAFF] border border-slate-200/80 space-y-2">
+                    <div className="p-3.5 rounded-2xl bg-[#F4F9F7] border border-slate-200/80 space-y-2">
                       <div>
                         <p className="font-bold text-slate-800 mb-1">
                           Aktivitas Real Tidak Langsung (Semester 1)
@@ -957,7 +1169,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                       )}
                     </div>
 
-                    <div className="p-3.5 rounded-2xl bg-[#F8FAFF] border border-slate-200/80 space-y-2">
+                    <div className="p-3.5 rounded-2xl bg-[#F4F9F7] border border-slate-200/80 space-y-2">
                       <div>
                         <p className="font-bold text-slate-800 mb-1">
                           Aktivitas Real Penunjang (Semester 1)
@@ -1090,11 +1302,11 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                     {/* Kartu Realisasi Semester 1 */}
-                    <div className="p-4 rounded-2xl bg-[#F8FAFF] border border-blue-100 space-y-2">
+                    <div className="p-4 rounded-2xl bg-[#F4F9F7] border border-emerald-100 space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-bold text-slate-800">
                           Realisasi Semester 1 (Jan–Jun {activePeriode.tahun}):{' '}
-                          <span className="font-mono-tabular text-[#1D4ED8]">
+                          <span className="font-mono-tabular text-[#047857]">
                             {formatRupiah(realisasiS1)} (
                             {detailModalRow.persentase_realisasi_sem1.toFixed(1)}%)
                           </span>
@@ -1116,7 +1328,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                     </div>
 
                     {/* Kartu Realisasi Semester 2 */}
-                    <div className="p-4 rounded-2xl bg-[#F8FAFF] border border-indigo-100 space-y-2">
+                    <div className="p-4 rounded-2xl bg-[#F4F9F7] border border-indigo-100 space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-bold text-slate-800">
                           Realisasi Semester 2 (Jul–Des {activePeriode.tahun}):{' '}
@@ -1218,7 +1430,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                           setDetailModalRow(null);
                           onOpenInputModal(target);
                         }}
-                        className="px-4 py-2 text-xs font-semibold text-white bg-[#2563EB] rounded-xl hover:bg-[#1D4ED8] cursor-pointer"
+                        className="px-4 py-2 text-xs font-semibold text-white bg-[#059669] rounded-xl hover:bg-[#047857] cursor-pointer"
                       >
                         {selectedSemester === 2 ? 'Isi smt 2' : 'Edit di Popout Matriks'}
                       </button>
@@ -1249,7 +1461,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
               {/* Header Modal Import */}
               <div className="flex items-start justify-between gap-4 pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-blue-50 border border-blue-200 text-[#2563EB] flex items-center justify-center shrink-0">
+                  <div className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#059669] flex items-center justify-center shrink-0">
                     <FileSpreadsheet className="w-5 h-5" />
                   </div>
                   <div>
@@ -1270,10 +1482,10 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
               </div>
 
               {/* Box 1: Unduh Template Standar & Aturan Format Kolom */}
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-[#EEF4FF] to-[#F8FAFF] border border-blue-200/80 space-y-3">
+              <div className="p-4 rounded-2xl bg-gradient-to-r from-[#EEF4FF] to-[#F4F9F7] border border-emerald-200/80 space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="space-y-0.5">
-                    <div className="flex items-center gap-2 text-xs font-bold text-[#1D4ED8]">
+                    <div className="flex items-center gap-2 text-xs font-bold text-[#047857]">
                       <Table2 className="w-4 h-4" />
                       <span>Langkah 1: Unduh & Gunakan Template Standar Excel OPTIMIS</span>
                     </div>
@@ -1284,7 +1496,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                   <button
                     type="button"
                     onClick={() => downloadAdminImportTemplate()}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] hover:from-[#1D4ED8] hover:to-[#1E40AF] rounded-xl shadow-xs transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-gradient-to-r from-[#059669] to-[#047857] hover:from-[#047857] hover:to-[#065F46] rounded-xl shadow-xs transition-all whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Download className="w-4 h-4" />
                     <span>Unduh Template Excel (.xlsx)</span>
@@ -1295,7 +1507,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                 <div className="bg-white rounded-xl border border-slate-200/90 overflow-hidden">
                   <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between text-[11px] font-semibold text-slate-700">
                     <span>Format & Urutan Baku Kolom Excel (Baris Pertama / Header)</span>
-                    <span className="text-[#2563EB]">Wajib Sesuai Urutan</span>
+                    <span className="text-[#059669]">Wajib Sesuai Urutan</span>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-[11px]">
@@ -1309,7 +1521,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {EXCEL_TEMPLATE_COLUMNS_SPEC.map((col) => (
-                          <tr key={col.no} className="hover:bg-blue-50/20">
+                          <tr key={col.no} className="hover:bg-emerald-50/20">
                             <td className="py-2 px-3 text-center font-mono-tabular font-bold text-slate-500">
                               {col.no}
                             </td>
@@ -1329,18 +1541,18 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                 </div>
 
                 {/* Catatan Penting Anti-Berantakan */}
-                <div className="flex items-start gap-2 text-[11px] text-slate-600 bg-white/80 p-2.5 rounded-xl border border-blue-100">
-                  <Info className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
+                <div className="flex items-start gap-2 text-[11px] text-slate-600 bg-white/80 p-2.5 rounded-xl border border-emerald-100">
+                  <Info className="w-4 h-4 text-[#059669] shrink-0 mt-0.5" />
                   <div>
                     <strong className="text-slate-800">Ketentuan Agar Data Tidak Berantakan:</strong>{' '}
-                    Jangan menggabungkan sel (<em>Merge Cells</em>) pada baris judul, gunakan format Kode Rekening 12 digit dengan titik (contoh: <code className="font-mono font-bold text-[#1D4ED8]">2.19.02.2.01.0011</code>), dan tulis Alokasi Anggaran menggunakan angka murni tanpa titik/Rp (contoh: <code className="font-mono font-bold text-slate-800">1250000000</code>).
+                    Jangan menggabungkan sel (<em>Merge Cells</em>) pada baris judul, gunakan format Kode Rekening 12 digit dengan titik (contoh: <code className="font-mono font-bold text-[#047857]">2.19.02.2.01.0011</code>), dan tulis Alokasi Anggaran menggunakan angka murni tanpa titik/Rp (contoh: <code className="font-mono font-bold text-slate-800">1250000000</code>).
                   </div>
                 </div>
               </div>
 
               {/* Box 2: Area Unggah File Excel */}
-              <div className="border-2 border-dashed border-blue-200 rounded-2xl p-5 text-center space-y-2.5 hover:border-[#2563EB] transition-colors bg-blue-50/20">
-                <Upload className="w-7 h-7 text-[#2563EB] mx-auto" />
+              <div className="border-2 border-dashed border-emerald-200 rounded-2xl p-5 text-center space-y-2.5 hover:border-[#059669] transition-colors bg-emerald-50/20">
+                <Upload className="w-7 h-7 text-[#059669] mx-auto" />
                 <div className="text-xs text-slate-700">
                   <strong>Langkah 2:</strong> Pilih file Excel (.xlsx / .xls) yang sudah diisi sesuai template untuk diperiksa sebelum disimpan ke{' '}
                   <strong>{activePeriode.nama_periode}</strong>
@@ -1357,7 +1569,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                     type="button"
                     disabled={isParsingExcel}
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-4 py-2 text-xs font-semibold text-white bg-[#2563EB] rounded-xl hover:bg-[#1D4ED8] transition-colors cursor-pointer"
+                    className="px-4 py-2 text-xs font-semibold text-white bg-[#059669] rounded-xl hover:bg-[#047857] transition-colors cursor-pointer"
                   >
                     {isParsingExcel
                       ? 'Memproses & Memvalidasi File Excel...'
@@ -1408,7 +1620,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                             <td className="py-2 px-3 font-semibold text-slate-900 max-w-[160px] truncate">
                               {r.perangkat_daerah}
                             </td>
-                            <td className="py-2 px-3 font-mono-tabular text-[#2563EB] font-semibold whitespace-nowrap">
+                            <td className="py-2 px-3 font-mono-tabular text-[#059669] font-semibold whitespace-nowrap">
                               {r.kode}
                             </td>
                             <td className="py-2 px-3 text-slate-600 max-w-[180px] truncate">
@@ -1452,7 +1664,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
                             <td className="py-2 px-3 text-slate-800 font-medium max-w-[160px] truncate">
                               {s['Perangkat Daerah']}
                             </td>
-                            <td className="py-2 px-3 font-mono-tabular font-semibold text-[#2563EB]">
+                            <td className="py-2 px-3 font-mono-tabular font-semibold text-[#059669]">
                               {s.Kode}
                             </td>
                             <td className="py-2 px-3 text-slate-600 max-w-[160px] truncate">
@@ -1527,7 +1739,7 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
               </div>
 
               <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1 text-xs">
-                <p className="font-mono-tabular font-semibold text-[#2563EB]">
+                <p className="font-mono-tabular font-semibold text-[#059669]">
                   {confirmDeleteRow.kode} · {confirmDeleteRow.singkatan_opd}
                 </p>
                 <p className="font-bold text-slate-900 leading-snug">

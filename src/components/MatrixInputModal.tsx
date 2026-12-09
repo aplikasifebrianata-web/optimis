@@ -1565,37 +1565,42 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 lg:p-6 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 lg:p-6 overflow-hidden sm:overflow-y-auto"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 14 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 14 }}
+            initial={{ opacity: 0, y: 28, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 24, scale: 0.98 }}
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            className="bg-white rounded-3xl border border-slate-200/90 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.22)] w-[96vw] xl:w-[88vw] max-w-7xl max-h-[94vh] flex flex-col overflow-hidden"
+            className="bg-white rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.28)] w-full sm:w-[96vw] xl:w-[88vw] max-w-7xl h-[94dvh] sm:h-auto sm:max-h-[94vh] flex flex-col overflow-hidden"
           >
-            {/* Header Popout Modal dengan Gradien Lembut */}
-            <div className="px-6 py-4 bg-gradient-to-r from-[#EEF4FF] via-[#F5F8FF] to-white border-b border-slate-200/80 flex items-start justify-between gap-4">
-              <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-2xl bg-[#2563EB] text-white flex items-center justify-center shadow-[0_6px_16px_-4px_rgba(37,99,235,0.45)] shrink-0">
-                  <FileText className="w-5 h-5" />
+            {/* Mobile Drag Handle Indicator */}
+            <div className="sm:hidden pt-2.5 pb-1 flex justify-center bg-[#ECF7F2]">
+              <span className="w-10 h-1 rounded-full bg-emerald-900/20" />
+            </div>
+
+            {/* Header Popout Modal dengan Gradien Forest Emerald Lembut */}
+            <div className="px-4 py-3 sm:px-6 sm:py-4 bg-gradient-to-r from-[#ECF7F2] via-[#F4FAF7] to-white border-b border-slate-200/80 flex items-start justify-between gap-3 sm:gap-4 shrink-0">
+              <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+                <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-[#059669] text-white flex items-center justify-center shadow-[0_6px_16px_-4px_rgba(5,150,105,0.45)] shrink-0">
+                  <FileText className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
                 </div>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#2563EB]">
-                    <span>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-semibold text-[#059669]">
+                    <span className="truncate">
                       {isEditMode
-                        ? 'Edit Data Matriks & Realisasi OPD'
-                        : 'Input Data Matriks Baru (Mulai Rekening s.d. Realisasi)'}
+                        ? 'Edit Matriks OPD'
+                        : 'Input Data Matriks Baru'}
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span className="px-2 py-0.5 rounded-md bg-blue-100/80 text-[#1D4ED8]">
-                      TA {activePeriode.tahun} · Semester {selectedSemester} (Dibuka)
+                    <span className="px-1.5 sm:px-2 py-0.5 rounded-md bg-emerald-100/80 text-[#047857] shrink-0">
+                      TA {activePeriode.tahun} · Sem {selectedSemester}
                     </span>
                   </div>
-                  <h2 className="text-lg font-bold text-slate-900 mt-0.5 line-clamp-1">
+                  <h2 className="text-sm sm:text-lg font-bold text-slate-900 mt-0.5 line-clamp-1">
                     {subKegiatan.trim()
                       ? subKegiatan
-                      : 'Formulir Popout Matriks OPTIMIS (Optimalisasi Pengentasan Kemiskinan)'}
+                      : 'Formulir Matriks OPTIMIS Kab. Blora'}
                   </h2>
                 </div>
               </div>
@@ -1603,16 +1608,59 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-white/80 transition-colors cursor-pointer"
+                className="w-9 h-9 rounded-xl text-slate-500 hover:text-slate-800 bg-white/80 hover:bg-white border border-slate-200/70 flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 aria-label="Tutup Popout"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Stepper Bar (4 Card Langkah) + Progress Bar Memanjang Penuh di Bawahnya */}
-            <div className="px-6 pt-3.5 pb-3 bg-[#F8FAFF] border-b border-slate-200/70 space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            {/* Stepper Bar: Kompak 4-Tab Horizontal di Mobile + 4 Card Lengkap di Desktop */}
+            <div className="px-4 py-2.5 sm:px-6 sm:pt-3.5 sm:pb-3 bg-[#F4F9F7] border-b border-slate-200/70 space-y-2.5 sm:space-y-3 shrink-0">
+              {/* Mobile Compact Stepper (1 Baris Rapi, Hemat Ruang Layar) */}
+              <div className="grid grid-cols-4 gap-1.5 sm:hidden">
+                {steps.map((s) => {
+                  const isActive = currentStep === s.num;
+                  const shortLabels: Record<number, string> = {
+                    1: 'Rekening',
+                    2: 'Anggaran',
+                    3: 'Sasaran',
+                    4: 'Realisasi',
+                  };
+                  return (
+                    <button
+                      key={s.num}
+                      type="button"
+                      onClick={() => setCurrentStep(s.num)}
+                      className={`py-2 px-1.5 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
+                        isActive
+                          ? 'bg-gradient-to-r from-[#059669] to-[#047857] text-white border-transparent shadow-xs'
+                          : s.done
+                          ? 'bg-emerald-50/90 text-[#047857] border-emerald-200/80'
+                          : 'bg-white text-slate-600 border-slate-200/80'
+                      }`}
+                    >
+                      <span
+                        className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                          isActive
+                            ? 'bg-white/25 text-white'
+                            : s.done
+                            ? 'bg-emerald-500 text-white'
+                            : 'bg-slate-100 text-slate-500'
+                        }`}
+                      >
+                        {s.done && !isActive ? '✓' : s.num}
+                      </span>
+                      <span className="text-[10px] font-bold leading-none truncate max-w-full">
+                        {shortLabels[s.num] || `Step ${s.num}`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Desktop / Tablet Full 4-Card Stepper */}
+              <div className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                 {steps.map((s) => {
                   const isActive = currentStep === s.num;
                   return (
@@ -1622,8 +1670,8 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                       onClick={() => setCurrentStep(s.num)}
                       className={`p-2.5 rounded-2xl border text-left transition-all flex items-center gap-2.5 cursor-pointer ${
                         isActive
-                          ? 'bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] text-white border-transparent shadow-[0_6px_16px_-4px_rgba(37,99,235,0.4)]'
-                          : 'bg-white text-slate-700 border-slate-200/80 hover:border-blue-300'
+                          ? 'bg-gradient-to-r from-[#059669] to-[#047857] text-white border-transparent shadow-[0_6px_16px_-4px_rgba(5,150,105,0.4)]'
+                          : 'bg-white text-slate-700 border-slate-200/80 hover:border-emerald-300'
                       }`}
                     >
                       <div
@@ -1645,7 +1693,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                         <p className="text-xs font-bold truncate">{s.title}</p>
                         <p
                           className={`text-[10px] truncate ${
-                            isActive ? 'text-blue-100' : 'text-slate-400'
+                            isActive ? 'text-emerald-100' : 'text-slate-400'
                           }`}
                         >
                           {s.subtitle}
@@ -1656,19 +1704,22 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                 })}
               </div>
 
-              {/* Progress Bar Memanjang di Bawah Card (Dari Card Rekening & Program s.d. Realisasi) */}
-              <div className="w-full space-y-1.5 pt-0.5">
-                <div className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-slate-700">
-                      Progres Kelengkapan Pengisian Matriks (Rekening s.d. Realisasi Semester {selectedSemester}):
+              {/* Progress Bar Memanjang di Bawah Stepper */}
+              <div className="w-full space-y-1 pt-0.5">
+                <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs">
+                  <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                    <span className="font-semibold text-slate-700 truncate">
+                      <span className="sm:hidden">Kelengkapan Matriks (Sem {selectedSemester})</span>
+                      <span className="hidden sm:inline">
+                        Progres Kelengkapan Pengisian Matriks (Rekening s.d. Realisasi Semester {selectedSemester}):
+                      </span>
                     </span>
                     <span
-                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                      className={`hidden sm:inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
                         modalProgressPercent === 100
                           ? 'bg-emerald-100 text-emerald-800'
                           : modalProgressPercent >= 60
-                          ? 'bg-blue-100 text-blue-800'
+                          ? 'bg-emerald-100 text-emerald-800'
                           : 'bg-amber-100 text-amber-800'
                       }`}
                     >
@@ -1679,17 +1730,17 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                         : 'Dalam Pengisian'}
                     </span>
                   </div>
-                  <span className="font-mono-tabular font-bold text-[#2563EB]">
+                  <span className="font-mono-tabular font-bold text-[#059669] shrink-0">
                     {modalProgressPercent}%
                   </span>
                 </div>
-                <div className="w-full h-3 bg-slate-200/80 rounded-full overflow-hidden border border-slate-300/60 shadow-inner">
+                <div className="w-full h-2 sm:h-3 bg-slate-200/80 rounded-full overflow-hidden border border-slate-300/60 shadow-inner">
                   <div
                     className={`h-full transition-all duration-300 rounded-full ${
                       modalProgressPercent === 100
                         ? 'bg-gradient-to-r from-emerald-500 to-teal-500'
                         : modalProgressPercent >= 60
-                        ? 'bg-gradient-to-r from-[#2563EB] via-blue-500 to-indigo-600'
+                        ? 'bg-gradient-to-r from-[#059669] via-emerald-500 to-teal-600'
                         : 'bg-gradient-to-r from-amber-400 to-amber-500'
                     }`}
                     style={{ width: `${Math.max(4, modalProgressPercent)}%` }}
@@ -1699,7 +1750,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
             </div>
 
             {/* Isi Konten Langkah Aktif */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-5">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 sm:space-y-5 overscroll-contain">
               {isActiveSemesterLocked && (
                 <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-start gap-3 text-xs text-emerald-900">
                   <Lock className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
@@ -1822,7 +1873,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                               setKegiatanSearchQuery('');
                               setSubKegiatanSearchQuery('');
                             }}
-                            className="w-full px-3.5 py-2.5 text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:bg-white"
+                            className="w-full px-3.5 py-2.5 text-xs font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669] focus:bg-white"
                           >
                             {allOpds.map((o) => (
                               <option key={o.opd_id} value={o.opd_id}>
@@ -1831,11 +1882,11 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                             ))}
                           </select>
                         ) : (
-                          <div className="px-3.5 py-2.5 text-xs font-bold text-[#1E3A8A] bg-blue-50/70 border border-blue-200/80 rounded-xl flex items-center justify-between gap-2">
+                          <div className="px-3.5 py-2.5 text-xs font-bold text-[#1E3A8A] bg-emerald-50/70 border border-emerald-200/80 rounded-xl flex items-center justify-between gap-2">
                             <span className="truncate">
                               {activeOpd.singkatan} — {activeOpd.nama_opd}
                             </span>
-                            <span className="px-2 py-0.5 rounded-md bg-blue-100 text-[#1D4ED8] text-[10px] font-extrabold shrink-0">
+                            <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-[#047857] text-[10px] font-extrabold shrink-0">
                               Terkunci Sesuai Instansi
                             </span>
                           </div>
@@ -1849,7 +1900,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                         <select
                           value={strategi}
                           onChange={(e) => setStrategi(e.target.value)}
-                          className="w-full px-3.5 py-2.5 text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:bg-white"
+                          className="w-full px-3.5 py-2.5 text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669] focus:bg-white"
                         >
                           {STRATEGI_OPPKPKE_LIST.map((st) => (
                             <option key={st} value={st}>
@@ -1861,10 +1912,10 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                     </div>
 
                     {/* KOTAK UTAMA PEMILIHAN BERTINGKAT KODE SIPD (URUTAN 1 -> 2 -> 3 -> OTOMATIS KODE SUB KEGIATAN) */}
-                    <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-b from-[#F4F8FF] to-white border border-blue-200/80 space-y-4 shadow-2xs">
+                    <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-b from-[#F4F8FF] to-white border border-emerald-200/80 space-y-4 shadow-2xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <Building2 className="w-4 h-4 text-[#2563EB] shrink-0" />
+                          <Building2 className="w-4 h-4 text-[#059669] shrink-0" />
                           <span className="text-xs font-extrabold text-slate-900">
                             Katalog Nomenklatur SIPD: {targetOpdForSipd.nama_opd}
                           </span>
@@ -1881,8 +1932,8 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                           ) : null}
                         </div>
                         <span className="text-[11px] font-semibold text-slate-600">
-                          Tersedia <strong className="text-[#1D4ED8]">{programOptions.length} Program</strong> ·{' '}
-                          <strong className="text-[#1D4ED8]">{opdSipdRows.length} Sub Kegiatan</strong>
+                          Tersedia <strong className="text-[#047857]">{programOptions.length} Program</strong> ·{' '}
+                          <strong className="text-[#047857]">{opdSipdRows.length} Sub Kegiatan</strong>
                         </span>
                       </div>
 
@@ -1910,10 +1961,10 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                             isSipdCatalogLocked
                               ? 'bg-slate-100 border-slate-200 text-slate-600 cursor-not-allowed'
                               : openSipdDropdown === 'program'
-                              ? 'bg-white border-[#2563EB] ring-2 ring-[#2563EB]/20 cursor-pointer'
+                              ? 'bg-white border-[#059669] ring-2 ring-[#059669]/20 cursor-pointer'
                               : program
-                              ? 'bg-white border-indigo-300 hover:border-[#2563EB] cursor-pointer'
-                              : 'bg-white border-slate-300 hover:border-[#2563EB] cursor-pointer'
+                              ? 'bg-white border-indigo-300 hover:border-[#059669] cursor-pointer'
+                              : 'bg-white border-slate-300 hover:border-[#059669] cursor-pointer'
                           }`}
                         >
                           <div className="min-w-0 flex-1">
@@ -1939,14 +1990,14 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                           ) : (
                             <ChevronDown
                               className={`w-4 h-4 text-slate-500 shrink-0 transition-transform ${
-                                openSipdDropdown === 'program' ? 'rotate-180 text-[#2563EB]' : ''
+                                openSipdDropdown === 'program' ? 'rotate-180 text-[#059669]' : ''
                               }`}
                             />
                           )}
                         </button>
 
                         {!isSipdCatalogLocked && openSipdDropdown === 'program' && (
-                          <div className="mt-1.5 p-2.5 bg-white rounded-2xl border border-blue-300 shadow-xl space-y-2 z-30">
+                          <div className="mt-1.5 p-2.5 bg-white rounded-2xl border border-emerald-300 shadow-xl space-y-2 z-30">
                             <div className="relative">
                               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                               <input
@@ -1955,7 +2006,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                 value={programSearchQuery}
                                 onChange={(e) => setProgramSearchQuery(e.target.value)}
                                 placeholder={`Cari Kode Program atau Nama Program di ${targetOpdForSipd.singkatan}...`}
-                                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:bg-white"
+                                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669] focus:bg-white"
                               />
                               {programSearchQuery && (
                                 <button
@@ -1997,7 +2048,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                       className={`w-full p-2.5 text-left transition-colors flex items-start justify-between gap-3 cursor-pointer ${
                                         isSelected
                                           ? 'bg-indigo-50/90 text-indigo-950'
-                                          : 'hover:bg-blue-50/60 text-slate-800'
+                                          : 'hover:bg-emerald-50/60 text-slate-800'
                                       }`}
                                     >
                                       <div className="flex items-start gap-2 min-w-0">
@@ -2046,10 +2097,10 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                             isSipdCatalogLocked || !program
                               ? 'bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed'
                               : openSipdDropdown === 'kegiatan'
-                              ? 'bg-white border-[#2563EB] ring-2 ring-[#2563EB]/20 cursor-pointer'
+                              ? 'bg-white border-[#059669] ring-2 ring-[#059669]/20 cursor-pointer'
                               : kegiatan
-                              ? 'bg-white border-emerald-300 hover:border-[#2563EB] cursor-pointer'
-                              : 'bg-white border-slate-300 hover:border-[#2563EB] cursor-pointer'
+                              ? 'bg-white border-emerald-300 hover:border-[#059669] cursor-pointer'
+                              : 'bg-white border-slate-300 hover:border-[#059669] cursor-pointer'
                           }`}
                         >
                           <div className="min-w-0 flex-1">
@@ -2077,14 +2128,14 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                           ) : (
                             <ChevronDown
                               className={`w-4 h-4 text-slate-500 shrink-0 transition-transform ${
-                                openSipdDropdown === 'kegiatan' ? 'rotate-180 text-[#2563EB]' : ''
+                                openSipdDropdown === 'kegiatan' ? 'rotate-180 text-[#059669]' : ''
                               }`}
                             />
                           )}
                         </button>
 
                         {!isSipdCatalogLocked && openSipdDropdown === 'kegiatan' && program && (
-                          <div className="mt-1.5 p-2.5 bg-white rounded-2xl border border-blue-300 shadow-xl space-y-2 z-30">
+                          <div className="mt-1.5 p-2.5 bg-white rounded-2xl border border-emerald-300 shadow-xl space-y-2 z-30">
                             <div className="relative">
                               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                               <input
@@ -2093,7 +2144,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                 value={kegiatanSearchQuery}
                                 onChange={(e) => setKegiatanSearchQuery(e.target.value)}
                                 placeholder="Cari Kode Kegiatan atau Nama Kegiatan pada Program ini..."
-                                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:bg-white"
+                                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669] focus:bg-white"
                               />
                               {kegiatanSearchQuery && (
                                 <button
@@ -2132,7 +2183,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                       className={`w-full p-2.5 text-left transition-colors flex items-start justify-between gap-3 cursor-pointer ${
                                         isSelected
                                           ? 'bg-emerald-50/90 text-emerald-950'
-                                          : 'hover:bg-blue-50/60 text-slate-800'
+                                          : 'hover:bg-emerald-50/60 text-slate-800'
                                       }`}
                                     >
                                       <div className="flex items-start gap-2 min-w-0">
@@ -2161,7 +2212,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                           <label className="block text-xs font-bold text-slate-800">
                             3. Pilih Kode Sub Kegiatan + Nama Sub Kegiatan <span className="text-rose-600">*</span>
                           </label>
-                          <span className="text-[10.5px] font-semibold text-[#1D4ED8] bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200/60">
+                          <span className="text-[10.5px] font-semibold text-[#047857] bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">
                             {isSipdCatalogLocked
                               ? 'Terkunci sesuai Semester 1'
                               : kegiatan
@@ -2183,17 +2234,17 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                             isSipdCatalogLocked || !program || !kegiatan
                               ? 'bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed'
                               : openSipdDropdown === 'sub_kegiatan'
-                              ? 'bg-white border-[#2563EB] ring-2 ring-[#2563EB]/20 cursor-pointer'
+                              ? 'bg-white border-[#059669] ring-2 ring-[#059669]/20 cursor-pointer'
                               : subKegiatan
-                              ? 'bg-white border-blue-300 hover:border-[#2563EB] cursor-pointer'
-                              : 'bg-white border-slate-300 hover:border-[#2563EB] cursor-pointer'
+                              ? 'bg-white border-emerald-300 hover:border-[#059669] cursor-pointer'
+                              : 'bg-white border-slate-300 hover:border-[#059669] cursor-pointer'
                           }`}
                         >
                           <div className="min-w-0 flex-1">
                             {subKegiatan ? (
                               <div className="flex flex-wrap items-center gap-2">
                                 {kodeRekening && (
-                                  <span className="px-2 py-0.5 rounded-md bg-[#2563EB] text-white font-mono text-xs font-bold shrink-0">
+                                  <span className="px-2 py-0.5 rounded-md bg-[#059669] text-white font-mono text-xs font-bold shrink-0">
                                     {kodeRekening}
                                   </span>
                                 )}
@@ -2215,7 +2266,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                             <ChevronDown
                               className={`w-4 h-4 text-slate-500 shrink-0 transition-transform ${
                                 openSipdDropdown === 'sub_kegiatan'
-                                  ? 'rotate-180 text-[#2563EB]'
+                                  ? 'rotate-180 text-[#059669]'
                                   : ''
                               }`}
                             />
@@ -2223,7 +2274,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                         </button>
 
                         {!isSipdCatalogLocked && openSipdDropdown === 'sub_kegiatan' && program && kegiatan && (
-                          <div className="mt-1.5 p-2.5 bg-white rounded-2xl border border-blue-300 shadow-xl space-y-2 z-30">
+                          <div className="mt-1.5 p-2.5 bg-white rounded-2xl border border-emerald-300 shadow-xl space-y-2 z-30">
                             <div className="relative">
                               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                               <input
@@ -2232,7 +2283,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                 value={subKegiatanSearchQuery}
                                 onChange={(e) => setSubKegiatanSearchQuery(e.target.value)}
                                 placeholder="Cari Kode Sub Kegiatan atau Nama Sub Kegiatan pada Kegiatan ini..."
-                                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:bg-white"
+                                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669] focus:bg-white"
                               />
                               {subKegiatanSearchQuery && (
                                 <button
@@ -2279,8 +2330,8 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                         alreadyInputtedRow
                                           ? 'bg-slate-100/90 text-slate-400 cursor-not-allowed'
                                           : isSelected
-                                          ? 'bg-blue-50 text-[#1E3A8A] cursor-pointer'
-                                          : 'hover:bg-blue-50/60 text-slate-800 cursor-pointer'
+                                          ? 'bg-emerald-50 text-[#1E3A8A] cursor-pointer'
+                                          : 'hover:bg-emerald-50/60 text-slate-800 cursor-pointer'
                                       }`}
                                     >
                                       <div className="flex items-start gap-2 min-w-0">
@@ -2288,7 +2339,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                           className={`px-2 py-0.5 rounded-md font-mono text-xs font-extrabold shrink-0 ${
                                             alreadyInputtedRow
                                               ? 'bg-slate-200 text-slate-500'
-                                              : 'bg-blue-100 text-[#1D4ED8]'
+                                              : 'bg-emerald-100 text-[#047857]'
                                           }`}
                                         >
                                           {item.kode_sub_kegiatan}
@@ -2302,7 +2353,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                           Sudah Diinput (Tidak Boleh Duplikat)
                                         </span>
                                       ) : isSelected ? (
-                                        <CheckCircle2 className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
+                                        <CheckCircle2 className="w-4 h-4 text-[#059669] shrink-0 mt-0.5" />
                                       ) : null}
                                     </button>
                                   );
@@ -2341,10 +2392,10 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                       )}
 
                       {/* TAHAP 4: SISTEM OTOMATIS MENAMPILKAN KODE SUB KEGIATAN YANG SUDAH DIPILIH */}
-                      <div className="pt-2 border-t border-blue-200/60">
-                        <div className="p-3.5 rounded-2xl bg-white border-2 border-blue-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+                      <div className="pt-2 border-t border-emerald-200/60">
+                        <div className="p-3.5 rounded-2xl bg-white border-2 border-emerald-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
                           <div className="space-y-0.5">
-                            <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#2563EB] flex items-center gap-1.5">
+                            <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#059669] flex items-center gap-1.5">
                               <BookOpen className="w-3.5 h-3.5" />
                               4. Kode Sub Kegiatan SIPD (Tampil Otomatis)
                             </span>
@@ -2357,7 +2408,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
 
                           <div className="flex items-center gap-2 shrink-0">
                             {kodeRekening ? (
-                              <div className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] text-white font-mono-tabular text-sm font-extrabold tracking-wide shadow-sm flex items-center gap-2">
+                              <div className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#1E3A8A] to-[#059669] text-white font-mono-tabular text-sm font-extrabold tracking-wide shadow-sm flex items-center gap-2">
                                 <span>{formatKodeRekening(kodeRekening)}</span>
                                 <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
                               </div>
@@ -2403,8 +2454,8 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                       </span>
                     </div>
 
-                    <div className="p-3 bg-blue-50/70 border border-blue-200/70 rounded-xl text-xs text-[#1D4ED8] flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#2563EB]" />
+                    <div className="p-3 bg-emerald-50/70 border border-emerald-200/70 rounded-xl text-xs text-[#047857] flex items-start gap-2.5">
+                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#059669]" />
                       <p className="leading-relaxed">
                         <strong>Ketentuan Fleksibilitas Aktivitas:</strong> Anda tidak harus mengisi ketiga kolom. Silakan isi salah satu kolom yang relevan (misal hanya Langsung, atau hanya Penunjang) serta lengkapi nilai Alokasi Anggaran.
                       </p>
@@ -2424,7 +2475,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                             value={aktivitasLangsung}
                             onChange={(e) => setAktivitasLangsung(e.target.value)}
                             placeholder="Uraikan aktivitas intervensi langsung kepada penerima manfaat..."
-                            className="w-full px-3.5 py-2.5 text-xs text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB] leading-relaxed"
+                            className="w-full px-3.5 py-2.5 text-xs text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669] leading-relaxed"
                           />
                         </div>
 
@@ -2440,7 +2491,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                             value={aktivitasTidakLangsung}
                             onChange={(e) => setAktivitasTidakLangsung(e.target.value)}
                             placeholder="Uraikan verifikasi lapangan, pendampingan, atau penyuluhan..."
-                            className="w-full px-3.5 py-2.5 text-xs text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB] leading-relaxed"
+                            className="w-full px-3.5 py-2.5 text-xs text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669] leading-relaxed"
                           />
                         </div>
 
@@ -2456,7 +2507,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                             value={aktivitasPenunjang}
                             onChange={(e) => setAktivitasPenunjang(e.target.value)}
                             placeholder="Uraikan rapat koordinasi, SK penetapan, dan monitoring evaluasi..."
-                            className="w-full px-3.5 py-2.5 text-xs text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB] leading-relaxed"
+                            className="w-full px-3.5 py-2.5 text-xs text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669] leading-relaxed"
                           />
                         </div>
                       </div>
@@ -2466,7 +2517,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                         <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-3">
                           <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
                             <div className="flex items-center gap-2">
-                              <FileText className="w-4 h-4 text-[#2563EB] shrink-0" />
+                              <FileText className="w-4 h-4 text-[#059669] shrink-0" />
                               <span className="text-xs font-extrabold text-slate-800">
                                 Rekap Hasil Inputan Aktivitas Real Semester 1
                               </span>
@@ -2526,7 +2577,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                       <span className="text-[11px] font-extrabold text-slate-700">
                                         {item.label}
                                       </span>
-                                      <span className="text-[10px] font-semibold text-[#2563EB] bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
+                                      <span className="text-[10px] font-semibold text-[#059669] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
                                         {item.badge}
                                       </span>
                                     </div>
@@ -2662,7 +2713,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                             className={`w-full pl-10 pr-4 py-2.5 text-sm font-mono-tabular font-bold rounded-xl border ${
                               isSem1BudgetLocked
                                 ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed'
-                                : 'bg-white text-slate-900 border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]'
+                                : 'bg-white text-slate-900 border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#059669]'
                             }`}
                           />
                         </div>
@@ -2687,7 +2738,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                 <Lock className="w-3 h-3" /> Terkunci
                               </span>
                             )}
-                            <span className="text-[11px] font-semibold text-[#2563EB] bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200/70">
+                            <span className="text-[11px] font-semibold text-[#059669] bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/70">
                               {selectedSumberList.length} Sumber Dipilih
                             </span>
                           </div>
@@ -2722,8 +2773,8 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                     onClick={() => toggleSumberPendanaan(opt)}
                                     className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                                       isChecked
-                                        ? 'bg-[#2563EB] text-white border-[#2563EB] shadow-xs'
-                                        : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300 hover:bg-blue-50/40'
+                                        ? 'bg-[#059669] text-white border-[#059669] shadow-xs'
+                                        : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/40'
                                     }`}
                                   >
                                     <CheckCircle2
@@ -2750,12 +2801,12 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                   }
                                 }}
                                 placeholder="Tambah sumber pendanaan lainnya (misal: BAZNAS, DAK, DBHCHT)..."
-                                className="flex-1 px-3.5 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                                className="flex-1 px-3.5 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669]"
                               />
                               <button
                                 type="button"
                                 onClick={handleAddCustomSumber}
-                                className="px-3.5 py-2 rounded-xl bg-blue-50 text-[#2563EB] hover:bg-blue-100 border border-blue-200 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                                className="px-3.5 py-2 rounded-xl bg-emerald-50 text-[#059669] hover:bg-emerald-100 border border-emerald-200 text-xs font-semibold transition-colors cursor-pointer shrink-0"
                               >
                                 + Tambah Sumber
                               </button>
@@ -2767,7 +2818,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                               {selectedSumberList.map((item) => (
                                 <span
                                   key={item}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50/90 border border-blue-200 text-[11px] font-semibold text-[#1D4ED8]"
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50/90 border border-emerald-200 text-[11px] font-semibold text-[#047857]"
                                 >
                                   <span>{item}</span>
                                   {selectedSumberList.length > 1 && (
@@ -2992,7 +3043,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                   onClick={() => setSifatBantuan(opt)}
                                   className={`px-4 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between transition-all cursor-pointer ${
                                     sifatBantuan === opt
-                                      ? 'bg-[#2563EB] text-white border-[#2563EB] shadow-xs'
+                                      ? 'bg-[#059669] text-white border-[#059669] shadow-xs'
                                       : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                                   }`}
                                 >
@@ -3009,13 +3060,13 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                               Lokasi Kegiatan <span className="text-rose-600">*</span>
                             </label>
                             <div className="relative">
-                              <MapPin className="w-4 h-4 text-[#2563EB] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                              <MapPin className="w-4 h-4 text-[#059669] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                               <input
                                 type="text"
                                 value={lokasiKegiatan}
                                 onChange={(e) => setLokasiKegiatan(e.target.value)}
                                 placeholder="Contoh: Kabupaten Blora / Kec. Blora, Desa Tempelan..."
-                                className="w-full pl-9 pr-3.5 py-2.5 text-xs font-medium text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                                className="w-full pl-9 pr-3.5 py-2.5 text-xs font-medium text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669]"
                               />
                             </div>
                             <div className="flex flex-wrap gap-1 mt-1.5">
@@ -3030,8 +3081,8 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                   onClick={() => setLokasiKegiatan(presetLok)}
                                   className={`text-[10px] px-2 py-0.5 rounded-md transition-colors cursor-pointer ${
                                     lokasiKegiatan === presetLok
-                                      ? 'bg-[#2563EB] text-white font-semibold'
-                                      : 'bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-[#2563EB]'
+                                      ? 'bg-[#059669] text-white font-semibold'
+                                      : 'bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-[#059669]'
                                   }`}
                                 >
                                   + {presetLok}
@@ -3042,7 +3093,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                         </div>
 
                         {/* Panel Target & Rincian Sasaran Penerima Manfaat (Kolom Ketikan Deskripsi Saja) */}
-                        <div className="p-4 rounded-2xl bg-[#F8FAFF] border border-blue-100 space-y-2">
+                        <div className="p-4 rounded-2xl bg-[#F4F9F7] border border-emerald-100 space-y-2">
                           <div className="flex items-center justify-between">
                             <label className="text-xs font-bold text-slate-800">
                               Target & Rincian Sasaran Penerima Manfaat <span className="text-rose-600">*</span>
@@ -3057,7 +3108,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                             value={deskripsiSasaran}
                             onChange={(e) => setDeskripsiSasaran(e.target.value)}
                             placeholder="Ketik deskripsi target dan rincian sasaran penerima manfaat (contoh: 250 KPM keluarga miskin ekstrem Desil 1–2 P3KE / DTKS di wilayah lokus kemiskinan)..."
-                            className="w-full px-3.5 py-2.5 text-xs text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB] leading-relaxed"
+                            className="w-full px-3.5 py-2.5 text-xs text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669] leading-relaxed"
                           />
                           <p className="text-[11px] text-slate-500">
                             Tuliskan secara deskriptif jumlah/target serta kriteria kelompok sasaran penerima manfaat kegiatan.
@@ -3074,7 +3125,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                               value={besaranManfaat}
                               onChange={(e) => setBesaranManfaat(e.target.value)}
                               placeholder="Rp300.000/orang atau 1 paket"
-                              className="w-full px-3.5 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                              className="w-full px-3.5 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669]"
                             />
                             <div className="flex flex-wrap gap-1 mt-1.5">
                               {BESARAN_MANFAAT_PRESETS.slice(0, 3).map((p) => (
@@ -3082,7 +3133,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                   key={p}
                                   type="button"
                                   onClick={() => setBesaranManfaat(p)}
-                                  className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-[#2563EB] cursor-pointer"
+                                  className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-[#059669] cursor-pointer"
                                 >
                                   + {p}
                                 </button>
@@ -3097,7 +3148,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                             <select
                               value={jenisBantuan}
                               onChange={(e) => setJenisBantuan(e.target.value)}
-                              className="w-full px-3.5 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                              className="w-full px-3.5 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669]"
                             >
                               {JENIS_BANTUAN_OPTIONS.map((j) => (
                                 <option key={j} value={j}>
@@ -3111,7 +3162,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                 value={customJenisBantuan}
                                 onChange={(e) => setCustomJenisBantuan(e.target.value)}
                                 placeholder="Ketik jenis bantuan..."
-                                className="w-full mt-1.5 px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                                className="w-full mt-1.5 px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669]"
                               />
                             )}
                           </div>
@@ -3135,12 +3186,12 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                     )
                                   }
                                   placeholder="1"
-                                  className="w-20 px-3 py-2 text-xs font-mono-tabular font-bold text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                                  className="w-20 px-3 py-2 text-xs font-mono-tabular font-bold text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669]"
                                 />
                                 <select
                                   value={durasiSatuan}
                                   onChange={(e) => setDurasiSatuan(e.target.value)}
-                                  className="flex-1 px-3 py-2 text-xs font-semibold text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB] cursor-pointer"
+                                  className="flex-1 px-3 py-2 text-xs font-semibold text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669] cursor-pointer"
                                 >
                                   {DURASI_SATUAN_LIST.map((sat) => (
                                     <option key={sat} value={sat}>
@@ -3163,8 +3214,8 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                       }}
                                       className={`text-[10px] px-2.5 py-0.5 rounded-md transition-colors cursor-pointer ${
                                         isSelected
-                                          ? 'bg-[#2563EB] text-white font-semibold'
-                                          : 'bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-[#2563EB]'
+                                          ? 'bg-[#059669] text-white font-semibold'
+                                          : 'bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-[#059669]'
                                       }`}
                                     >
                                       {item.label}
@@ -3184,7 +3235,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                 value={keteranganDurasiBantuan}
                                 onChange={(e) => setKeteranganDurasiBantuan(e.target.value)}
                                 placeholder="Ketik keterangan tambahan durasi bantuan..."
-                                className="w-full px-3.5 py-2 text-xs text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                                className="w-full px-3.5 py-2 text-xs text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669]"
                               />
                             </div>
                           </div>
@@ -3196,7 +3247,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                         <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-3">
                           <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
                             <div className="flex items-center gap-2">
-                              <FileText className="w-4 h-4 text-[#2563EB] shrink-0" />
+                              <FileText className="w-4 h-4 text-[#059669] shrink-0" />
                               <span className="text-xs font-extrabold text-slate-800">
                                 Rekap Hasil Inputan Karakteristik & Sasaran Semester 1
                               </span>
@@ -3550,7 +3601,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                         <p className="text-lg font-mono-tabular font-bold text-slate-900 mt-0.5">
                           {formatRupiah(alokasiAnggaran)}
                         </p>
-                        <span className="text-[11px] font-semibold text-[#1D4ED8]">
+                        <span className="text-[11px] font-semibold text-[#047857]">
                           Sumber: {finalSumberPembiayaan || '-'}
                         </span>
                       </div>
@@ -3576,7 +3627,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                       } gap-5`}
                     >
                       {/* PANEL REALISASI SEMESTER 1 (Selalu muncul baik saat pilih Semester 1 maupun Semester 2) */}
-                      <div className="p-5 rounded-2xl bg-[#F8FAFF] border border-blue-200/80 space-y-4">
+                      <div className="p-5 rounded-2xl bg-[#F4F9F7] border border-emerald-200/80 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <h4 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
@@ -3635,7 +3686,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                 className={`w-full pl-10 pr-4 py-2.5 text-base font-mono-tabular font-bold rounded-xl border ${
                                   isSem1Locked
                                     ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed'
-                                    : 'bg-white text-slate-900 border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]'
+                                    : 'bg-white text-slate-900 border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#059669]'
                                 }`}
                               />
                             </div>
@@ -3646,7 +3697,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                   {formatRupiah(realisasiSem1)}
                                 </strong>
                               </span>
-                              <span className="font-mono-tabular font-bold text-[#2563EB]">
+                              <span className="font-mono-tabular font-bold text-[#059669]">
                                 Capaian S1:{' '}
                                 {alokasiAnggaran > 0
                                   ? `${((realisasiSem1 / alokasiAnggaran) * 100).toFixed(1)}%`
@@ -3669,7 +3720,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                               className={`w-full px-3.5 py-2 text-xs rounded-xl border leading-relaxed ${
                                 isSem1Locked
                                   ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed'
-                                  : 'bg-white text-slate-900 border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]'
+                                  : 'bg-white text-slate-900 border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#059669]'
                               }`}
                             />
                           </div>
@@ -3696,7 +3747,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
 
                       {/* PANEL REALISASI SEMESTER 2 (Hanya muncul jika dipilih Semester 2) */}
                       {selectedSemester === 2 && (
-                        <div className="p-5 rounded-2xl bg-[#F8FAFF] border border-indigo-200/80 space-y-4">
+                        <div className="p-5 rounded-2xl bg-[#F4F9F7] border border-indigo-200/80 space-y-4">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div>
                               <h4 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
@@ -3859,7 +3910,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                 <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
                                   Realisasi Semester 1 (Jan – Jun)
                                 </span>
-                                <p className="text-sm font-mono-tabular font-bold text-[#2563EB] mt-1">
+                                <p className="text-sm font-mono-tabular font-bold text-[#059669] mt-1">
                                   {formatRupiah(realisasiSem1)}
                                 </p>
                               </div>
@@ -3984,28 +4035,32 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
               </fieldset>
             </div>
 
-            {/* Footer Popout Modal */}
-            <div className="px-6 py-4 bg-[#F8FAFF] border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                {currentStep > 1 && (
+            {/* Footer Popout Modal (Ergonomis & Thumb-Friendly di Mobile) */}
+            <div className="px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] sm:px-6 sm:py-4 bg-[#F4F9F7] border-t border-slate-200/80 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3 shrink-0">
+              <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                {currentStep > 1 ? (
                   <button
                     type="button"
                     onClick={() => setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3 | 4)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer"
+                    className="min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
                     <span>Sebelumnya</span>
                   </button>
+                ) : (
+                  <div className="sm:hidden" />
                 )}
                 {currentStep < 4 && (
                   <button
                     type="button"
                     onClick={() => setCurrentStep((prev) => (prev + 1) as 1 | 2 | 3 | 4)}
                     disabled={Boolean(duplicateRowMatch)}
-                    className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl transition-colors ${
+                    className={`min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl transition-colors ${
+                      currentStep === 1 ? 'col-span-2 sm:col-span-1' : ''
+                    } ${
                       duplicateRowMatch
                         ? 'text-slate-400 bg-slate-100 border border-slate-200 cursor-not-allowed'
-                        : 'text-[#2563EB] bg-blue-50 border border-blue-200 hover:bg-blue-100 cursor-pointer'
+                        : 'text-[#059669] bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 cursor-pointer'
                     }`}
                   >
                     <span>Langkah Selanjutnya</span>
@@ -4014,9 +4069,9 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
                 {duplicateRowMatch && (
-                  <span className="text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-xl">
+                  <span className="w-full sm:w-auto text-center text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-xl">
                     Duplikat Sub Kegiatan — Pilih Sub Kegiatan Lain
                   </span>
                 )}
@@ -4026,17 +4081,17 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                     clearModalDraft();
                     onClose();
                   }}
-                  className="px-4 py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                  className="hidden sm:inline-block px-4 py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
                 >
                   {isActiveSemesterLocked ? 'Tutup' : 'Batal'}
                 </button>
                 {isActiveSemesterLocked ? (
-                  <div className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl">
-                    <Lock className="w-4 h-4 text-emerald-600" />
-                    <span>Terkunci — Telah Terverifikasi (Semester {selectedSemester})</span>
+                  <div className="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl">
+                    <Lock className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>Terkunci — Terverifikasi (Sem {selectedSemester})</span>
                   </div>
                 ) : (
-                  <>
+                  <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
                     <button
                       type="button"
                       disabled={Boolean(duplicateRowMatch)}
@@ -4051,14 +4106,15 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                           true
                         )
                       }
-                      className={`inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold rounded-xl transition-colors ${
+                      className={`min-h-[42px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 text-xs font-semibold rounded-xl transition-colors ${
                         duplicateRowMatch
                           ? 'text-slate-400 bg-slate-100 border border-slate-200 cursor-not-allowed'
-                          : 'text-[#1D4ED8] bg-white border border-blue-200 hover:bg-blue-50 cursor-pointer'
+                          : 'text-[#047857] bg-white border border-emerald-200 hover:bg-emerald-50 cursor-pointer'
                       }`}
                     >
-                      <Save className="w-4 h-4" />
-                      <span>
+                      <Save className="w-4 h-4 shrink-0" />
+                      <span className="sm:hidden">Simpan Draft</span>
+                      <span className="hidden sm:inline">
                         {selectedSemester === 1
                           ? 'Simpan Draft (Semester 1)'
                           : 'Simpan Draft (Semester 1 & 2)'}
@@ -4080,16 +4136,19 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                           true
                         )
                       }
-                      className={`inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-semibold rounded-xl transition-all ${
+                      className={`min-h-[42px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-3 sm:px-5 py-2.5 text-xs font-semibold rounded-xl transition-all ${
                         duplicateRowMatch
                           ? 'text-slate-400 bg-slate-200 cursor-not-allowed'
-                          : 'text-white bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] hover:from-[#1D4ED8] hover:to-[#1E40AF] shadow-[0_6px_16px_-4px_rgba(37,99,235,0.45)] cursor-pointer'
+                          : 'text-white bg-gradient-to-r from-[#059669] to-[#047857] hover:from-[#047857] hover:to-[#065F46] shadow-[0_6px_16px_-4px_rgba(5,150,105,0.45)] cursor-pointer'
                       }`}
                     >
-                      <Send className="w-4 h-4" />
-                      <span>Simpan & Kirim Verifikasi Semester {selectedSemester}</span>
+                      <Send className="w-4 h-4 shrink-0" />
+                      <span className="sm:hidden">Kirim Sem {selectedSemester}</span>
+                      <span className="hidden sm:inline">
+                        Simpan & Kirim Verifikasi Semester {selectedSemester}
+                      </span>
                     </button>
-                  </>
+                  </div>
                 )}
               </div>
             </div>

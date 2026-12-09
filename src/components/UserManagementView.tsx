@@ -441,7 +441,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
       case 'Admin':
         return 'bg-indigo-50 text-indigo-700 border-indigo-200';
       case 'OPD/Dinas/Badan':
-        return 'bg-blue-50 text-[#1D4ED8] border-blue-200';
+        return 'bg-emerald-50 text-[#047857] border-emerald-200';
       case 'RSUD':
         return 'bg-emerald-50 text-emerald-700 border-emerald-200';
       case 'Puskesmas':
@@ -470,7 +470,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
       {/* HEADER BANNER MANAJEMEN USER */}
       <div className="bg-white rounded-3xl border border-slate-200/85 p-6 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-blue-50 text-[#1D4ED8] text-xs font-bold border border-blue-200/60">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-emerald-50 text-[#047857] text-xs font-bold border border-emerald-200/60">
             <Users className="w-3.5 h-3.5" />
             <span>Manajemen User & Kredensial OPTIMIS</span>
           </div>
@@ -520,7 +520,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
           <button
             type="button"
             onClick={() => handleOpenAddModal()}
-            className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] hover:from-[#1D4ED8] hover:to-[#1E40AF] text-white text-xs font-bold shadow-[0_8px_20px_-6px_rgba(37,99,235,0.55)] flex items-center gap-2 transition-all whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#059669] to-[#047857] hover:from-[#047857] hover:to-[#065F46] text-white text-xs font-bold shadow-[0_8px_20px_-6px_rgba(5, 150, 105,0.55)] flex items-center gap-2 transition-all whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Tambah User Baru</span>
@@ -565,8 +565,8 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
           onClick={() => setSelectedKategori('ALL')}
           className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
             selectedKategori === 'ALL'
-              ? 'bg-[#1D4ED8] text-white border-[#1D4ED8] shadow-md'
-              : 'bg-white text-slate-800 border-slate-200/80 hover:border-blue-300'
+              ? 'bg-[#047857] text-white border-[#047857] shadow-md'
+              : 'bg-white text-slate-800 border-slate-200/80 hover:border-emerald-300'
           }`}
         >
           <p
@@ -597,8 +597,8 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
               onClick={() => setSelectedKategori(kat)}
               className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
                 isSelected
-                  ? 'bg-[#2563EB] text-white border-[#2563EB] shadow-md'
-                  : 'bg-white text-slate-800 border-slate-200/80 hover:border-blue-300'
+                  ? 'bg-[#059669] text-white border-[#059669] shadow-md'
+                  : 'bg-white text-slate-800 border-slate-200/80 hover:border-emerald-300'
               }`}
             >
               <p
@@ -644,7 +644,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
               onClick={() => setSelectedKategori(kat)}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 selectedKategori === kat
-                  ? 'bg-[#2563EB] text-white'
+                  ? 'bg-[#059669] text-white'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
@@ -661,7 +661,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari instansi, username, atau email..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#059669]"
             />
           </div>
 
@@ -693,13 +693,13 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
             className="bg-white rounded-3xl border border-slate-200/85 shadow-xs overflow-hidden"
           >
             {/* Header Kategori */}
-            <div className="px-6 py-4 bg-gradient-to-r from-[#F8FAFF] to-white border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+            <div className="px-6 py-4 bg-gradient-to-r from-[#F4F9F7] to-white border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div
                   className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold ${
                     kategori === 'Admin'
                       ? 'bg-indigo-100 text-indigo-700'
-                      : 'bg-blue-50 text-[#2563EB]'
+                      : 'bg-emerald-50 text-[#059669]'
                   }`}
                 >
                   {kategori === 'Admin' ? (
@@ -735,7 +735,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleOpenAddModal(kategori)}
-                className="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1D4ED8] border border-blue-200/80 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#047857] border border-emerald-200/80 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Tambah User {kategori}</span>
@@ -751,7 +751,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                 <button
                   type="button"
                   onClick={() => handleOpenAddModal(kategori)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#059669] text-white text-xs font-semibold cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Isi User {kategori} Sekarang</span>
@@ -780,7 +780,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                       return (
                         <tr
                           key={u.user_id}
-                          className="hover:bg-blue-50/30 transition-colors"
+                          className="hover:bg-emerald-50/30 transition-colors"
                         >
                           <td className="py-3.5 px-4 text-center font-mono-tabular font-semibold text-slate-400">
                             {idx + 1}
@@ -805,8 +805,8 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                             </span>
                           </td>
                           <td className="py-3.5 px-4">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50/80 text-[#1D4ED8] font-mono text-xs font-bold border border-blue-200/80">
-                              <Mail className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50/80 text-[#047857] font-mono text-xs font-bold border border-emerald-200/80">
+                              <Mail className="w-3.5 h-3.5 text-[#059669] shrink-0" />
                               <span>{u.resolvedEmail}</span>
                             </span>
                           </td>
@@ -859,7 +859,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleOpenEditModal(u)}
-                                className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1D4ED8] border border-blue-200/80 font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                                className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#047857] border border-emerald-200/80 font-semibold flex items-center gap-1 transition-colors cursor-pointer"
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
                                 <span>Edit</span>
@@ -895,9 +895,9 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
               className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden"
             >
-              <div className="px-6 py-4 bg-gradient-to-r from-[#F8FAFF] to-white border-b border-slate-200 flex items-center justify-between">
+              <div className="px-6 py-4 bg-gradient-to-r from-[#F4F9F7] to-white border-b border-slate-200 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#2563EB] flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-50 text-[#059669] flex items-center justify-center">
                     <Users className="w-4 h-4" />
                   </div>
                   <div>
@@ -933,7 +933,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                           setFormPassword('admin');
                         }
                       }}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#059669]"
                     >
                       {INSTANSI_KATEGORI_LIST.map((kat) => (
                         <option key={kat} value={kat}>
@@ -972,7 +972,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                     value={formNamaInstansi}
                     onChange={(e) => setFormNamaInstansi(e.target.value)}
                     placeholder="Contoh: DINAS KEPEMUDAAN, OLAH RAGA, KEBUDAYAAN DAN PARIWISATA"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#059669]"
                   />
                 </div>
 
@@ -994,7 +994,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                         )
                       }
                       placeholder={formKategori === 'Admin' ? 'Contoh: admin' : 'Contoh: dinporabudpar'}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#059669]"
                     />
                   </div>
 
@@ -1008,7 +1008,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                       value={formPassword}
                       onChange={(e) => setFormPassword(e.target.value)}
                       placeholder={formKategori === 'Admin' ? 'Contoh: admin' : 'Contoh: lamis123'}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#059669]"
                     />
                   </div>
                 </div>
@@ -1018,8 +1018,8 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                   <label className="block text-xs font-bold text-slate-700 mb-1.5">
                     Email Autentikasi Firestore (Otomatis)
                   </label>
-                  <div className="w-full px-3.5 py-2.5 rounded-xl bg-blue-50/80 border border-blue-200 text-xs font-mono font-bold text-[#1D4ED8] flex items-center gap-2">
-                    <Mail className="w-4 h-4 text-[#2563EB] shrink-0" />
+                  <div className="w-full px-3.5 py-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200 text-xs font-mono font-bold text-[#047857] flex items-center gap-2">
+                    <Mail className="w-4 h-4 text-[#059669] shrink-0" />
                     <span>{previewModalEmail}</span>
                   </div>
                 </div>
@@ -1047,7 +1047,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     <span>{editingUser ? 'Simpan Perubahan' : 'Simpan User'}</span>
@@ -1155,7 +1155,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                     onClick={() => setResetMode('BULK_TABLE')}
                     className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
                       resetMode === 'BULK_TABLE'
-                        ? 'bg-blue-50/80 border-[#2563EB] ring-2 ring-[#2563EB]/20'
+                        ? 'bg-emerald-50/80 border-[#059669] ring-2 ring-[#059669]/20'
                         : 'bg-white border-slate-200 hover:bg-slate-50'
                     }`}
                   >
@@ -1163,7 +1163,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                       <span className="text-xs font-bold text-slate-900">
                         1. Isi / Edit Tabel & Reset Semua Akun
                       </span>
-                      <Layers className="w-4 h-4 text-[#2563EB]" />
+                      <Layers className="w-4 h-4 text-[#059669]" />
                     </div>
                     <p className="text-[11px] text-slate-500 mt-1">
                       Susun daftar user per kategori pada tabel di bawah (atau paste dari Excel), lalu simpan untuk mereset semua akun.
@@ -1251,7 +1251,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                           value={pasteText}
                           onChange={(e) => setPasteText(e.target.value)}
                           placeholder="Contoh: DINAS KEPEMUDAAN, OLAH RAGA, KEBUDAYAAN DAN PARIWISATA ; dinporabudpar ; lamis123"
-                          className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                          className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-[#059669]"
                         />
                         <button
                           type="button"
@@ -1299,7 +1299,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handleAddBulkRow()}
-                            className="px-3 py-1 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                            className="px-3 py-1 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                           >
                             <Plus className="w-3.5 h-3.5" />
                             <span>Tambah Baris</span>
@@ -1379,7 +1379,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                                   />
                                 </td>
                                 <td className="py-2 px-3">
-                                  <div className="px-2.5 py-1.5 rounded-lg bg-blue-50/70 border border-blue-200/80 text-[#1D4ED8] font-mono text-[11px] font-bold truncate">
+                                  <div className="px-2.5 py-1.5 rounded-lg bg-emerald-50/70 border border-emerald-200/80 text-[#047857] font-mono text-[11px] font-bold truncate">
                                     {formatOpdEmail(row.username || 'namaopd')}
                                   </div>
                                 </td>
@@ -1422,7 +1422,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                     type="checkbox"
                     checked={resetMatrixToo}
                     onChange={(e) => setResetMatrixToo(e.target.checked)}
-                    className="w-4 h-4 rounded text-[#2563EB]"
+                    className="w-4 h-4 rounded text-[#059669]"
                   />
                   <span className="text-xs font-semibold text-amber-950">
                     Sekalian kosongkan/reset seluruh baris data Matriks OPTIMIS saat mereset semua akun user

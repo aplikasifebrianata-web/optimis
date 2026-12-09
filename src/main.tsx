@@ -41,9 +41,9 @@ class RootErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen w-full bg-[#F3F6FD] flex items-center justify-center p-6 text-slate-900">
+        <div className="min-h-screen w-full bg-[#F3F6F5] flex items-center justify-center p-6 text-slate-900">
           <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 shadow-xl p-7 text-center space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-blue-50 text-[#2563EB] font-extrabold text-lg flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-[#059669] font-extrabold text-lg flex items-center justify-center mx-auto">
               !
             </div>
             <h1 className="text-lg font-extrabold text-slate-900">
@@ -55,7 +55,7 @@ class RootErrorBoundary extends React.Component<
             <button
               type="button"
               onClick={this.handleRecover}
-              className="w-full py-3 px-5 rounded-2xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold shadow-md transition-colors cursor-pointer"
+              className="w-full py-3 px-5 rounded-2xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold shadow-md transition-colors cursor-pointer"
             >
               Muat Ulang Aplikasi
             </button>

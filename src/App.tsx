@@ -12,7 +12,8 @@ import {
   FileSpreadsheet,
   CalendarCog,
   History,
-  Menu,
+  ChevronLeft,
+  ChevronRight,
   CheckCircle2,
   AlertCircle,
   Bell,
@@ -52,7 +53,7 @@ import {
   SidebarMonumentSilhouette,
 } from './components/ui/BloraVisuals';
 import { ParsedExcelBaseRow } from './utils/excelService';
-import { formatDateTimeID } from './utils/formatters';
+import { formatDateTimeID, formatRupiahCompact } from './utils/formatters';
 import { auth, onAuthStateChanged, User } from './firebase';
 
 interface ToastMessage {
@@ -510,6 +511,35 @@ export default function App() {
     showToast('success', 'Database berhasil dikembalikan ke data awal Kabupaten Blora.');
   };
 
+  const todayFormatted = useMemo(() => {
+    try {
+      return new Intl.DateTimeFormat('id-ID', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }).format(new Date());
+    } catch {
+      return `TA ${activePeriode.tahun}`;
+    }
+  }, [activePeriode.tahun]);
+
+  const sidebarQuotaStats = useMemo(() => {
+    const totalPagu = enrichedRows.reduce((acc, r) => {
+      const pagu =
+        (Number(r.alokasi_anggaran_perubahan) || 0) > 0
+          ? Number(r.alokasi_anggaran_perubahan) || 0
+          : Number(r.alokasi_anggaran) || 0;
+      return acc + pagu;
+    }, 0);
+    const totalRealisasi = enrichedRows.reduce((acc, r) => {
+      if (activeSemesterNum === 1) return acc + (Number(r.sem1.realisasi) || 0);
+      return acc + (Number(r.sem1.realisasi) || 0) + (Number(r.sem2.realisasi) || 0);
+    }, 0);
+    const pct = totalPagu > 0 ? Math.min(100, Math.round((totalRealisasi / totalPagu) * 100)) : 0;
+    return { totalPagu, totalRealisasi, pct };
+  }, [enrichedRows, activeSemesterNum]);
+
   // Apabila belum login, tampilkan halaman LoginView
   if (!currentUser) {
     return (
@@ -641,53 +671,77 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#F3F6FD] text-slate-900 flex">
-      {/* LEFT SIDEBAR (Desktop & Tablet >= md): Fixed agar selalu terlihat meskipun halaman di-scroll ke bawah */}
+    <div className="relative min-h-screen w-full bg-[#F7FAF9] md:bg-transparent text-slate-900 flex selection:bg-emerald-200 selection:text-emerald-950">
+      {/* Continuous Deep Forest Emerald Frame Backdrop (Menyatu tanpa garis sambungan di belakang sidebar & bezel panel utama) */}
+      <div
+        aria-hidden="true"
+        className="hidden md:block fixed inset-0 crm-sidebar-surface pointer-events-none z-0"
+      />
+
+      {/* LEFT SIDEBAR (Transparent over Deep Forest Backdrop dengan Seamless Concave-Cutout Active Selection) */}
       <aside
-        className={`hidden md:flex fixed top-0 bottom-0 left-0 z-40 h-screen bg-gradient-to-b from-[#F4F8FF] via-[#F7FAFF] to-[#EBF2FF] border-r border-slate-200/80 flex-col justify-between transition-all duration-200 ease-out overflow-hidden shrink-0 ${
+        className={`hidden md:flex fixed top-0 bottom-0 left-0 z-30 h-screen flex-col justify-between transition-all duration-200 ease-out overflow-visible shrink-0 ${
           sidebarExpanded ? 'w-64' : 'w-20'
         }`}
       >
-        {/* Siluet Halus Tugu Blora di bagian bawah sidebar (tampil saat sidebar terbuka penuh) */}
+        {/* Siluet Halus Tugu Blora bernuansa Emerald di latar belakang bawah sidebar */}
         {sidebarExpanded && (
-          <div className="absolute bottom-20 inset-x-0 pointer-events-none">
+          <div className="absolute bottom-36 inset-x-0 pointer-events-none overflow-hidden">
             <SidebarMonumentSilhouette />
           </div>
         )}
 
-        {/* Bagian Atas Sidebar: Logo Pemkab Blora + Nama Aplikasi OPTIMIS + Menu Navigasi */}
+        {/* Bagian Atas Sidebar: Brand Lockup + Toggle Circle + Menu Navigasi */}
         <div
           className={`relative z-10 flex flex-col flex-1 min-h-0 ${
-            sidebarExpanded ? 'p-5 space-y-6 w-64' : 'py-5 px-2.5 space-y-6 w-20 items-center'
+            sidebarExpanded ? 'pt-5 w-64' : 'pt-5 w-20'
           }`}
         >
-          {/* Identitas Logo Pemkab Blora & OPTIMIS */}
+          {/* Identitas Logo Pemkab Blora & OPTIMIS + Tombol Collapse Bulat (Identik Screenshot) */}
           <div
-            className={`flex items-center shrink-0 ${
-              sidebarExpanded ? 'gap-3' : 'justify-center w-full'
+            className={`flex items-center shrink-0 mb-2 ${
+              sidebarExpanded ? 'justify-between gap-2 px-5' : 'flex-col gap-3 px-2.5'
             }`}
             title="OPTIMIS (Optimalisasi Pengentasan Kemiskinan)"
           >
-            <BloraShieldLogo className="w-11 h-11 shrink-0" />
-            {sidebarExpanded && (
-              <div className="min-w-0">
-                <p className="text-base font-extrabold tracking-tight text-slate-900 leading-tight truncate">
-                  OPTIMIS
-                </p>
-                <p
-                  className="text-[10.5px] font-semibold text-[#2563EB] leading-snug line-clamp-2"
-                  title="Optimalisasi Pengentasan Kemiskinan"
-                >
-                  Optimalisasi Pengentasan Kemiskinan
-                </p>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-full bg-white/95 p-1 flex items-center justify-center shadow-[0_6px_16px_-4px_rgba(0,0,0,0.35)] shrink-0">
+                <BloraShieldLogo className="w-full h-full" />
               </div>
-            )}
+              {sidebarExpanded && (
+                <div className="min-w-0">
+                  <p className="text-[15px] font-extrabold tracking-tight text-white leading-tight truncate">
+                    OPTIMIS
+                  </p>
+                  <p
+                    className="text-[10.5px] font-medium text-emerald-200/75 leading-snug line-clamp-1"
+                    title="Optimalisasi Pengentasan Kemiskinan"
+                  >
+                    Kabupaten Blora
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleToggleSidebar}
+              title={sidebarExpanded ? 'Sembunyikan Sidebar' : 'Tampilkan Sidebar'}
+              aria-label="Toggle Sidebar"
+              className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-emerald-100 hover:text-white flex items-center justify-center transition-all cursor-pointer shrink-0"
+            >
+              {sidebarExpanded ? (
+                <ChevronLeft className="w-3.5 h-3.5" />
+              ) : (
+                <ChevronRight className="w-3.5 h-3.5" />
+              )}
+            </button>
           </div>
 
-          {/* Daftar Menu Navigasi dengan Animasi Sliding Pill & Pop-out Tooltip (Dashboard V18) */}
+          {/* Daftar Menu Navigasi — Active Selection menyatu dengan panel utama + kurva cekung atas & bawah */}
           <nav
-            className={`space-y-1.5 overflow-y-auto no-scrollbar ${
-              sidebarExpanded ? 'w-full' : 'w-full flex flex-col items-center'
+            className={`flex-1 overflow-y-auto no-scrollbar py-6 space-y-2 ${
+              sidebarExpanded ? 'pl-4 pr-0' : 'pl-2.5 pr-0'
             }`}
           >
             {sidebarNavItems.map((item) => {
@@ -696,7 +750,7 @@ export default function App() {
               return (
                 <div
                   key={item.id}
-                  className={`relative ${sidebarExpanded ? 'w-full' : 'flex justify-center'}`}
+                  className={`relative ${isActive ? 'z-20' : 'z-10'}`}
                   onMouseEnter={() => setHoveredNavId(item.id)}
                   onMouseLeave={() => setHoveredNavId(null)}
                 >
@@ -704,27 +758,56 @@ export default function App() {
                     type="button"
                     title={sidebarExpanded ? item.label : undefined}
                     onClick={() => handleSelectTab(item.id)}
-                    whileHover={{ x: sidebarExpanded ? 4 : 0, scale: 1.03 }}
-                    whileTap={{ scale: 0.95 }}
-                    transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-                    className={`relative flex items-center transition-colors cursor-pointer ${
+                    whileHover={{ x: !isActive && sidebarExpanded ? 3 : 0 }}
+                    whileTap={{ scale: isActive ? 1 : 0.98 }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                    className={`relative flex items-center transition-colors duration-150 cursor-pointer ${
                       sidebarExpanded
-                        ? 'w-full gap-3 px-4 py-3 rounded-2xl text-xs font-semibold'
-                        : 'w-12 h-12 justify-center rounded-2xl'
-                    } ${
-                      isActive
-                        ? 'text-white'
-                        : 'text-slate-600 hover:bg-white/85 hover:text-slate-900'
+                        ? isActive
+                          ? 'w-full gap-3 pl-4 pr-5 py-2.5 rounded-l-full text-[13px] font-bold text-[#0A3426]'
+                          : 'w-[calc(100%-1rem)] mr-4 gap-3 px-4 py-2.5 rounded-full text-[13px] font-medium text-emerald-50/85 hover:bg-white/[0.10] hover:text-white'
+                        : isActive
+                        ? 'w-full h-11 justify-center pr-1.5 rounded-l-full text-[#0A3426]'
+                        : 'w-11 h-11 mx-auto mr-3 justify-center rounded-full text-emerald-100/80 hover:bg-white/[0.12] hover:text-white'
                     }`}
                   >
+                    {/* Seamless Liquid Concave Cutout Selection Surface (Identik Screenshot) */}
                     {isActive && (
                       <motion.div
-                        layoutId="sidebarActivePill"
-                        transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-                        className="absolute inset-0 rounded-2xl bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] shadow-[0_8px_20px_-6px_rgba(37,99,235,0.6)]"
-                      />
+                        layoutId="sidebarActiveCutout"
+                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                        className="absolute inset-0 rounded-l-full bg-[#F7FAF9] pointer-events-none"
+                      >
+                        {/* Kurva Cekung Kanan-Atas */}
+                        <svg
+                          width="20"
+                          height="20"
+                          viewBox="0 0 20 20"
+                          fill="none"
+                          aria-hidden="true"
+                          className="absolute -top-[20px] right-0 w-[20px] h-[20px] pointer-events-none"
+                        >
+                          <path d="M20 0 L20 20 L0 20 A20 20 0 0 0 20 0 Z" fill="#F7FAF9" />
+                        </svg>
+                        {/* Kurva Cekung Kanan-Bawah */}
+                        <svg
+                          width="20"
+                          height="20"
+                          viewBox="0 0 20 20"
+                          fill="none"
+                          aria-hidden="true"
+                          className="absolute -bottom-[20px] right-0 w-[20px] h-[20px] pointer-events-none"
+                        >
+                          <path d="M20 20 L20 0 L0 0 A20 20 0 0 1 20 20 Z" fill="#F7FAF9" />
+                        </svg>
+                      </motion.div>
                     )}
-                    <span className="relative z-10 flex items-center justify-center shrink-0">
+
+                    <span
+                      className={`relative z-10 flex items-center justify-center shrink-0 transition-colors ${
+                        isActive ? 'text-[#0A573F]' : 'text-emerald-200/80'
+                      }`}
+                    >
                       {item.icon}
                     </span>
                     {sidebarExpanded && (
@@ -732,18 +815,17 @@ export default function App() {
                     )}
                   </motion.button>
 
-                  {/* Floating Pill Tooltip saat Sidebar Di-minimize (Identik Dashboard V18) */}
+                  {/* Floating Dark Emerald Tooltip saat Sidebar Di-minimize */}
                   <AnimatePresence>
                     {!sidebarExpanded && isHovered && (
                       <motion.div
-                        initial={{ opacity: 0, x: -8, scale: 0.92 }}
+                        initial={{ opacity: 0, x: -8, scale: 0.94 }}
                         animate={{ opacity: 1, x: 0, scale: 1 }}
-                        exit={{ opacity: 0, x: -6, scale: 0.92 }}
+                        exit={{ opacity: 0, x: -6, scale: 0.94 }}
                         transition={{ type: 'spring', stiffness: 420, damping: 26 }}
-                        className="fixed left-[74px] z-50 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-lg whitespace-nowrap pointer-events-none flex items-center gap-1.5"
+                        className="fixed left-[78px] z-50 px-3 py-1.5 rounded-xl bg-[#07261C] border border-emerald-400/25 text-white text-xs font-semibold shadow-xl whitespace-nowrap pointer-events-none"
                       >
-                        <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
-                        <span>{item.label}</span>
+                        {item.label}
                       </motion.div>
                     )}
                   </AnimatePresence>
@@ -753,75 +835,142 @@ export default function App() {
           </nav>
         </div>
 
-        {/* Bagian Bawah Sidebar: Ikon Hamburger Show/Hide Saja (Tanpa Teks "Sembunyikan Menu") */}
+        {/* Bagian Bawah Sidebar: Mini Ring Capaian + Identitas Akun & Logout (Identik Screenshot) */}
         <div
           className={`relative z-10 shrink-0 ${
-            sidebarExpanded
-              ? 'p-4 w-64 flex items-center justify-center'
-              : 'py-4 px-2.5 w-20 flex flex-col items-center'
+            sidebarExpanded ? 'px-4 pb-4 pt-2 space-y-3 w-64' : 'px-2.5 pb-4 pt-2 flex flex-col items-center gap-2.5 w-20'
           }`}
         >
-          <button
-            type="button"
-            onClick={handleToggleSidebar}
-            title={sidebarExpanded ? 'Sembunyikan Sidebar' : 'Tampilkan Sidebar'}
-            aria-label="Toggle Sidebar"
-            className="w-12 h-12 rounded-2xl bg-white hover:bg-blue-50 border border-slate-200/90 hover:border-blue-200 text-slate-700 hover:text-[#2563EB] flex items-center justify-center shadow-xs transition-all cursor-pointer"
+          {/* Mini Ring Capaian Realisasi (Mirip Widget "Q4 quota" di Sidebar Screenshot) */}
+          {sidebarExpanded && (
+            <button
+              type="button"
+              onClick={() => handleSelectTab('laporan-export')}
+              className="w-full p-3 rounded-2xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.09] flex items-center gap-3 text-left transition-colors cursor-pointer"
+              title="Lihat rincian laporan realisasi"
+            >
+              <div className="relative w-10 h-10 shrink-0 flex items-center justify-center">
+                <svg viewBox="0 0 40 40" className="w-10 h-10 -rotate-90">
+                  <circle
+                    cx="20"
+                    cy="20"
+                    r="16"
+                    fill="none"
+                    stroke="rgba(255,255,255,0.14)"
+                    strokeWidth="3.5"
+                  />
+                  <circle
+                    cx="20"
+                    cy="20"
+                    r="16"
+                    fill="none"
+                    stroke="#34D399"
+                    strokeWidth="3.5"
+                    strokeLinecap="round"
+                    strokeDasharray={100.53}
+                    strokeDashoffset={100.53 * (1 - sidebarQuotaStats.pct / 100)}
+                  />
+                </svg>
+                <span className="absolute text-[10px] font-bold font-mono-tabular text-white">
+                  {sidebarQuotaStats.pct}%
+                </span>
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-white leading-tight truncate">
+                  Capaian Sem {activeSemesterNum}
+                </p>
+                <p className="text-[10.5px] text-emerald-200/80 font-mono-tabular truncate mt-0.5">
+                  {formatRupiahCompact(sidebarQuotaStats.totalRealisasi)} /{' '}
+                  {formatRupiahCompact(sidebarQuotaStats.totalPagu)}
+                </p>
+              </div>
+            </button>
+          )}
+
+          {/* Footer Profil Pengguna + Ikon Logout */}
+          <div
+            className={`pt-2.5 border-t border-white/10 flex items-center ${
+              sidebarExpanded ? 'justify-between gap-2' : 'flex-col gap-2'
+            }`}
           >
-            <Menu className="w-5 h-5 shrink-0" />
-          </button>
+            <button
+              type="button"
+              onClick={() => setProfileMenuOpen((prev) => !prev)}
+              className={`flex items-center gap-2.5 min-w-0 text-left rounded-xl p-1 -m-1 hover:bg-white/10 transition-colors cursor-pointer ${
+                sidebarExpanded ? 'flex-1' : ''
+              }`}
+              title={`${currentUser.display_name} — ${currentUser.instansi_label}`}
+            >
+              <DefaultProfileAvatar variant="dark" className="w-8 h-8 rounded-full" />
+              {sidebarExpanded && (
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold text-white leading-tight truncate">
+                    {currentUser.display_name}
+                  </p>
+                  <p className="text-[10.5px] text-emerald-200/75 leading-tight truncate">
+                    {currentUser.instansi_label}
+                  </p>
+                </div>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Keluar Sistem (Logout)"
+              aria-label="Keluar Sistem"
+              className="w-8 h-8 rounded-lg text-emerald-200/75 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </aside>
 
-      {/* MAIN CONTENT VIEWPORT (Menyesuaikan Lebar Sidebar Fixed Secara Dinamis) */}
+      {/* MAIN CONTENT VIEWPORT (Panel Terang Berbingkai Melengkung Menyatu dengan Tab Aktif Sidebar) */}
       <div
-        className={`flex-1 min-w-0 w-full flex flex-col transition-all duration-200 ease-out ${
-          sidebarExpanded ? 'md:pl-64' : 'md:pl-20'
+        className={`relative z-20 flex-1 min-w-0 w-full flex flex-col transition-all duration-200 ease-out md:py-2.5 md:pr-2.5 ${
+          sidebarExpanded ? 'md:pl-[255px]' : 'md:pl-[79px]'
         }`}
       >
-        {/* Top Context Header */}
-        <header className="w-full px-3.5 sm:px-6 lg:px-8 pt-3.5 sm:pt-5 pb-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
-          {/* Baris Identitas Khusus Layar HP (< md): Logo Blora + OPTIMIS di Kiri, Status + Notifikasi + Profil di Kanan */}
-          <div className="flex md:hidden items-center justify-between gap-2 pb-2.5 border-b border-slate-200/80">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <BloraShieldLogo className="w-10 h-10 shrink-0" />
+        <div className="flex-1 flex flex-col bg-[#F7FAF9] md:rounded-[28px] md:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.45)] min-h-screen md:min-h-[calc(100vh-1.25rem)] overflow-x-clip">
+        {/* Top Context Header (Compact Mobile App Bar + Clean Alabaster Desktop Bar) */}
+        <header className="w-full px-3.5 sm:px-6 lg:px-8 pt-2.5 sm:pt-5 pb-2.5 sm:pb-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-4 border-b border-emerald-950/[0.06] bg-[#F7FAF9]/92 md:rounded-t-[28px] backdrop-blur-md sticky top-0 z-30">
+          {/* Baris Identitas & Kontrol Cepat Khusus Layar HP (< md) — Ringkas & Ergonomis */}
+          <div className="flex md:hidden items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <BloraShieldLogo className="w-8 h-8 shrink-0" />
               <div className="min-w-0">
-                <p className="text-base font-extrabold tracking-tight text-slate-900 leading-tight truncate">
-                  OPTIMIS
-                </p>
-                <p className="text-[11px] font-semibold text-[#2563EB] leading-tight truncate">
-                  Pengentasan Kemiskinan Blora
+                <div className="flex items-center gap-1.5">
+                  <p className="text-[15px] font-extrabold tracking-tight text-slate-900 leading-none truncate">
+                    OPTIMIS
+                  </p>
+                  <span className="text-[10px] font-bold text-[#047857] bg-emerald-50 border border-emerald-200/70 px-1.5 py-0.5 rounded-md leading-none shrink-0">
+                    {activePeriode.tahun} · S{activeSemesterNum}
+                  </span>
+                </div>
+                <p className="text-[11px] font-medium text-slate-500 leading-tight truncate mt-0.5">
+                  {pageHeadingTitle}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              {/* Status Koneksi di HP */}
-              <div
-                className="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-700 flex items-center gap-1.5 text-[11px] font-bold select-none"
-                aria-label="Status Koneksi"
-              >
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span>Terhubung</span>
-              </div>
-
-              {/* Lonceng Notifikasi di HP */}
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 ref={notifMobileButtonRef}
                 type="button"
                 onClick={handleToggleNotifMenu}
-                className="w-10 h-10 rounded-xl bg-white border border-slate-200/90 shadow-xs flex items-center justify-center text-slate-700 active:scale-95 transition-all cursor-pointer relative"
+                className="w-9 h-9 rounded-xl bg-white border border-slate-200/90 shadow-xs flex items-center justify-center text-slate-700 active:scale-95 transition-all cursor-pointer relative"
                 aria-label="Notifikasi Aktivitas"
               >
-                <Bell className="w-5 h-5" />
+                <Bell className="w-4 h-4" />
                 {unreadNotifCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4.5 h-4.5 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-[#F3F6FD]">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9.5px] font-bold flex items-center justify-center ring-2 ring-[#F7FAF9]">
                     {Math.min(9, unreadNotifCount)}
                   </span>
                 )}
               </button>
 
-              {/* Profil di HP */}
               <button
                 type="button"
                 onClick={() => {
@@ -830,41 +979,47 @@ export default function App() {
                     handleCloseAndClearNotifMenu();
                   }
                 }}
-                className="p-1 pr-2 rounded-xl bg-white border border-slate-200/90 shadow-xs flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+                className="p-0.5 pr-1.5 rounded-xl bg-white border border-slate-200/90 shadow-xs flex items-center gap-1 active:scale-95 transition-all cursor-pointer"
                 aria-label="Menu Akun Pengguna"
               >
-                <DefaultProfileAvatar className="w-8 h-8" />
-                <ChevronDown className="w-4 h-4 text-slate-500" />
+                <DefaultProfileAvatar className="w-7.5 h-7.5" />
+                <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
               </button>
             </div>
           </div>
 
-          {/* Kiri Atas: Judul Menu & Dinas */}
-          <div className="min-w-0 flex-1">
+          {/* Kiri Atas (Desktop): Tanggal & Judul Menu */}
+          <div className="hidden md:block min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 font-medium">
+              <span>{todayFormatted}</span>
+              <span aria-hidden="true" className="text-slate-300">
+                ·
+              </span>
+              <span className="text-[#047857] font-semibold">
+                TA {activePeriode.tahun}
+              </span>
+              <span aria-hidden="true" className="text-slate-300">
+                ·
+              </span>
+              <span>
+                Semester {activeSemesterNum} ({activeSemesterNum === 1 ? 'Jan–Jun' : 'Jul–Des'})
+              </span>
+            </div>
             <h1
-              className="text-base sm:text-lg lg:text-xl font-extrabold tracking-tight text-slate-900 leading-snug"
+              className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 leading-snug mt-0.5 truncate"
               title={pageHeadingTitle}
             >
               {pageHeadingTitle}
             </h1>
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs font-medium text-slate-600 mt-1.5">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-blue-50 text-[#1D4ED8] font-bold border border-blue-200/70">
-                TA {activePeriode.tahun}
-              </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-bold border border-emerald-200/70">
-                Semester {activeSemesterNum} ({activeSemesterNum === 1 ? 'Jan–Jun' : 'Jul–Des'}) — Dibuka
-              </span>
-            </div>
           </div>
 
           {/* Kanan Atas: Pilihan Tahun/Semester + Lonceng Notifikasi + Akun Pengguna */}
           <div className="flex flex-wrap items-center justify-between md:justify-end gap-2 sm:gap-2.5 shrink-0 w-full lg:w-auto self-end lg:self-center relative">
-            {/* Pilihan Tahun (2026 & 2027) dan Semester (Semester 1 & Semester 2) — di HP dibuat proporsional penuh agar mudah dibaca & disentuh */}
-            <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
-              <div className="flex items-center justify-between sm:justify-start gap-1.5 bg-white border border-slate-200/90 rounded-2xl px-3.5 py-2.5 sm:px-3 sm:py-2 shadow-xs">
+            <div className="grid grid-cols-2 sm:flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+              <div className="flex items-center justify-between sm:justify-start gap-1.5 bg-white border border-slate-200/90 hover:border-emerald-300 rounded-xl px-2.5 sm:px-3 py-1.5 sm:py-2 shadow-[0_1px_2px_rgba(6,78,59,0.04)] transition-colors">
                 <div className="flex items-center gap-1.5">
-                  <Calendar className="w-4 h-4 text-[#2563EB] shrink-0" />
-                  <span className="text-xs font-semibold text-slate-500">Tahun:</span>
+                  <Calendar className="w-3.5 h-3.5 text-[#059669] shrink-0" />
+                  <span className="text-xs font-medium text-slate-500">Tahun</span>
                 </div>
                 <select
                   value={activePeriode.periode_id}
@@ -873,7 +1028,7 @@ export default function App() {
                       setActivePeriodeId(e.target.value);
                     })
                   }
-                  className="text-xs sm:text-xs font-bold text-slate-900 bg-transparent focus:outline-none cursor-pointer"
+                  className="text-xs font-bold text-slate-900 bg-transparent focus:outline-none cursor-pointer"
                 >
                   {periodes.map((p) => (
                     <option key={p.periode_id} value={p.periode_id}>
@@ -883,51 +1038,40 @@ export default function App() {
                 </select>
               </div>
 
-              <div className="flex items-center justify-between sm:justify-start gap-1.5 bg-white border border-slate-200/90 rounded-2xl px-3.5 py-2.5 sm:px-3 sm:py-2 shadow-xs">
-                <span className="text-xs font-semibold text-slate-500">Sem:</span>
+              <div className="flex items-center justify-between sm:justify-start gap-1.5 bg-white border border-slate-200/90 hover:border-emerald-300 rounded-xl px-2.5 sm:px-3 py-1.5 sm:py-2 shadow-[0_1px_2px_rgba(6,78,59,0.04)] transition-colors">
+                <span className="text-xs font-medium text-slate-500">Sem</span>
                 <select
                   value={selectedSemesterFilter === 'S2' ? 'S2' : 'S1'}
                   onChange={(e) =>
                     setSelectedSemesterFilter(e.target.value as 'S1' | 'S2')
                   }
-                  className="text-xs font-bold text-[#1D4ED8] bg-transparent focus:outline-none cursor-pointer truncate"
+                  className="text-xs font-bold text-[#047857] bg-transparent focus:outline-none cursor-pointer truncate"
                 >
-                  <option value="S1">Semester 1 (Buka)</option>
-                  <option value="S2">Semester 2 (Buka)</option>
+                  <option value="S1">Semester 1</option>
+                  <option value="S2">Semester 2</option>
                 </select>
               </div>
             </div>
 
-            <div className="h-7 w-px bg-slate-200/90 hidden md:block mx-0.5" />
+            <div className="h-6 w-px bg-slate-200/90 hidden md:block mx-0.5" />
 
-            {/* Indikator Status Koneksi Saja (Desktop >= md) */}
-            <div
-              className="hidden md:flex px-3 py-2 rounded-2xl bg-emerald-50 border border-emerald-200/80 text-emerald-700 items-center gap-1.5 text-xs font-bold select-none"
-              aria-label="Status Koneksi"
-            >
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  firebaseUser ? 'bg-emerald-500' : 'bg-emerald-500'
-                }`}
-              />
-              <span>Terhubung</span>
-            </div>
-
-            {/* Lonceng Notifikasi (Tombol Desktop + Popover Responsif HP & Desktop) */}
+            {/* Lonceng Notifikasi */}
             <div ref={notifContainerRef} className="relative">
-              <button
+              <motion.button
                 type="button"
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.95 }}
                 onClick={handleToggleNotifMenu}
-                className="hidden md:flex w-11 h-11 rounded-2xl bg-white border border-slate-200/80 shadow-xs items-center justify-center text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer relative"
+                className="hidden md:flex w-10 h-10 rounded-xl bg-white border border-slate-200/90 hover:border-emerald-300 shadow-[0_1px_2px_rgba(6,78,59,0.04)] items-center justify-center text-slate-600 hover:text-[#047857] transition-colors cursor-pointer relative"
                 aria-label="Notifikasi Aktivitas"
               >
-                <Bell className="w-5 h-5" />
+                <Bell className="w-4.5 h-4.5" />
                 {unreadNotifCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-[#F3F6FD]">
+                  <span className="absolute -top-1 -right-1 w-4.5 h-4.5 rounded-full bg-[#059669] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-[#F3F6F5]">
                     {Math.min(9, unreadNotifCount)}
                   </span>
                 )}
-              </button>
+              </motion.button>
 
               <AnimatePresence>
                 {notifMenuOpen && (
@@ -935,7 +1079,8 @@ export default function App() {
                     initial={{ opacity: 0, y: 8, scale: 0.96 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.96 }}
-                    className="fixed inset-x-3 top-16 md:absolute md:inset-x-auto md:right-0 md:top-auto md:mt-2 md:w-80 bg-white rounded-2xl border border-slate-200 shadow-2xl p-4 z-50 space-y-3"
+                    transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+                    className="fixed inset-x-3 top-16 md:absolute md:inset-x-auto md:right-0 md:top-auto md:mt-2 md:w-80 bg-white rounded-2xl border border-slate-200/90 shadow-2xl p-4 z-50 space-y-3"
                   >
                     <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
                       <span className="text-xs font-bold text-slate-900">
@@ -947,7 +1092,7 @@ export default function App() {
                           handleCloseAndClearNotifMenu();
                           setActiveTab('audit-log');
                         }}
-                        className="text-xs font-semibold text-[#2563EB] hover:underline cursor-pointer"
+                        className="text-xs font-semibold text-[#059669] hover:underline cursor-pointer"
                       >
                         Lihat Semua
                       </button>
@@ -969,7 +1114,7 @@ export default function App() {
                         visibleNotifLogs.slice(0, 4).map((log) => (
                           <div
                             key={log.log_id}
-                            className="p-3 rounded-xl bg-[#F8FAFF] border border-slate-100 text-xs space-y-1"
+                            className="p-3 rounded-xl bg-[#F4F9F7] border border-emerald-950/[0.06] text-xs space-y-1"
                           >
                             <p className="font-semibold text-slate-800 line-clamp-1">
                               {log.aksi}
@@ -989,10 +1134,12 @@ export default function App() {
               </AnimatePresence>
             </div>
 
-            {/* Kartu Profil Pengguna (Tombol Desktop + Popover Responsif HP & Desktop) */}
+            {/* Kartu Profil Pengguna */}
             <div className="relative">
-              <button
+              <motion.button
                 type="button"
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => {
                   setProfileMenuOpen(!profileMenuOpen);
                   if (notifMenuOpen) {
@@ -1000,9 +1147,9 @@ export default function App() {
                   }
                 }}
                 title={`${currentUser.display_name} (${currentUser.instansi_label})`}
-                className="hidden md:flex pl-2 pr-3 py-1.5 rounded-2xl bg-white border border-slate-200/80 shadow-xs items-center gap-2.5 hover:bg-slate-50 transition-colors cursor-pointer max-w-[220px] xl:max-w-[250px] 2xl:max-w-[300px]"
+                className="hidden md:flex pl-1.5 pr-3 py-1.5 rounded-xl bg-white border border-slate-200/90 hover:border-emerald-300 shadow-[0_1px_2px_rgba(6,78,59,0.04)] items-center gap-2.5 transition-colors cursor-pointer max-w-[220px] xl:max-w-[250px] 2xl:max-w-[300px]"
               >
-                <DefaultProfileAvatar className="w-9 h-9 shrink-0" />
+                <DefaultProfileAvatar className="w-8 h-8 shrink-0" />
                 <div className="text-left hidden sm:block min-w-0 flex-1">
                   <p className="text-xs font-bold text-slate-900 leading-tight truncate">
                     {currentUser.display_name}
@@ -1011,8 +1158,8 @@ export default function App() {
                     {currentUser.instansi_label}
                   </p>
                 </div>
-                <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
-              </button>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              </motion.button>
 
               <AnimatePresence>
                 {profileMenuOpen && (
@@ -1020,7 +1167,8 @@ export default function App() {
                     initial={{ opacity: 0, y: 8, scale: 0.96 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.96 }}
-                    className="fixed inset-x-3 top-16 md:absolute md:inset-x-auto md:right-0 md:top-auto md:mt-2 md:w-76 bg-white rounded-2xl border border-slate-200 shadow-2xl p-4 z-50 space-y-3"
+                    transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+                    className="fixed inset-x-3 top-16 md:absolute md:inset-x-auto md:right-0 md:top-auto md:mt-2 md:w-76 bg-white rounded-2xl border border-slate-200/90 shadow-2xl p-4 z-50 space-y-3"
                   >
                     <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
                       <DefaultProfileAvatar className="w-10 h-10 shrink-0" />
@@ -1031,26 +1179,60 @@ export default function App() {
                         <p className="text-xs text-slate-500 line-clamp-2 leading-snug">
                           {currentUser.instansi_lengkap}
                         </p>
-                        <span className="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-[#2563EB] border border-blue-200/60">
+                        <p className="mt-1 text-[11px] font-semibold text-[#047857]">
                           {currentUser.role === 'ADMIN' ? 'Administrator Bapperida' : 'Operator OPD Terverifikasi'}
-                        </span>
+                        </p>
                       </div>
                     </div>
 
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs space-y-1.5">
+                    <div className="p-3 rounded-xl bg-[#F4F9F7] border border-emerald-950/[0.06] text-xs space-y-1.5">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="text-slate-500">Username:</span>
+                        <span className="text-slate-500">Username</span>
                         <span className="font-mono text-slate-800 font-semibold">{currentUser.username}</span>
                       </div>
                       <div className="flex items-center justify-between text-xs gap-2">
-                        <span className="text-slate-500 shrink-0">Email:</span>
-                        <span className="font-mono text-[#1D4ED8] font-semibold truncate">
+                        <span className="text-slate-500 shrink-0">Email</span>
+                        <span className="font-mono text-[#047857] font-semibold truncate">
                           {currentUser.email || `${currentUser.username}@oppkpke.com`}
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-xs">
-                        <span className="text-slate-500">Hak Akses:</span>
+                        <span className="text-slate-500">Hak Akses</span>
                         <span className="font-semibold text-emerald-700">Aktif ({currentUser.role})</span>
+                      </div>
+                    </div>
+
+                    {/* Akses Cepat Menu Lainnya Khusus Mobile (Verifikasi, Kode SIPD, Riwayat, dll.) */}
+                    <div className="md:hidden pt-1 border-t border-slate-100 space-y-1.5">
+                      <p className="text-[10.5px] font-semibold text-slate-400 px-1">
+                        Menu Lainnya
+                      </p>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {sidebarNavItems
+                          .filter(
+                            (m) =>
+                              !['dashboard', 'matriks', 'laporan-export', 'informasi'].includes(
+                                m.id
+                              )
+                          )
+                          .map((m) => (
+                            <button
+                              key={m.id}
+                              type="button"
+                              onClick={() => {
+                                handleSelectTab(m.id);
+                                setProfileMenuOpen(false);
+                              }}
+                              className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                                activeTab === m.id
+                                  ? 'bg-emerald-50 text-[#047857] border border-emerald-200'
+                                  : 'bg-slate-50 text-slate-700 hover:bg-emerald-50/70'
+                              }`}
+                            >
+                              <span className="text-[#059669] scale-85 shrink-0">{m.icon}</span>
+                              <span className="truncate">{m.shortLabel}</span>
+                            </button>
+                          ))}
                       </div>
                     </div>
 
@@ -1071,38 +1253,41 @@ export default function App() {
           </div>
         </header>
 
-        {/* Main Content Body (Di HP diberi ruang bawah pb-28 agar tidak tertutup Bottom Dock) */}
-        <main className="flex-1 px-3.5 sm:px-6 lg:px-8 pb-28 md:pb-10 pt-1.5 sm:pt-2 w-full max-w-none">
-          {isLoadingView ? (
-            <DashboardSkeleton activeTab={activeTab} />
-          ) : (
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.22 }}
-            >
-              {activeTab === 'dashboard' && (
-                <DashboardView
-                  rows={enrichedRows}
-                  allRowsForRecap={allRowsForRecap}
-                  allOpds={allOpds}
-                  periodes={periodes}
-                  activePeriode={activePeriode}
-                  userRole={userRole}
-                  activeOpd={activeOpd}
-                  auditLogs={auditLogs}
-                  selectedSemesterFilter={selectedSemesterFilter}
-                  onChangeSemesterFilter={setSelectedSemesterFilter}
-                  onChangePeriode={(id) =>
-                    triggerSmoothReload(() => {
-                      setActivePeriodeId(id);
-                    })
-                  }
-                  onOpenInputModal={handleOpenInputModal}
-                  onNavigateTab={(t) => handleSelectTab(t)}
-                />
-              )}
+        {/* Main Content Body */}
+        <main className="flex-1 px-3.5 sm:px-6 lg:px-8 pb-28 md:pb-10 pt-3.5 sm:pt-5 w-full max-w-none">
+          <AnimatePresence mode="wait">
+            {isLoadingView ? (
+              <DashboardSkeleton key="skeleton" activeTab={activeTab} />
+            ) : (
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+              >
+                {activeTab === 'dashboard' && (
+                  <DashboardView
+                    rows={enrichedRows}
+                    allRowsForRecap={allRowsForRecap}
+                    allOpds={allOpds}
+                    periodes={periodes}
+                    activePeriode={activePeriode}
+                    userRole={userRole}
+                    activeOpd={activeOpd}
+                    userDisplayName={currentUser?.display_name || activeOpd.singkatan}
+                    auditLogs={auditLogs}
+                    selectedSemesterFilter={selectedSemesterFilter}
+                    onChangeSemesterFilter={setSelectedSemesterFilter}
+                    onChangePeriode={(id) =>
+                      triggerSmoothReload(() => {
+                        setActivePeriodeId(id);
+                      })
+                    }
+                    onOpenInputModal={handleOpenInputModal}
+                    onNavigateTab={(t) => handleSelectTab(t)}
+                  />
+                )}
 
               {activeTab === 'matriks' && (
                 <MatriksTableView
@@ -1222,60 +1407,106 @@ export default function App() {
                   onShowToast={showToast}
                 />
               )}
-            </motion.div>
-          )}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </main>
+        </div>
       </div>
 
-      {/* MOBILE BOTTOM NAVIGATION DOCK (Otomatis muncul di bawah saat dibuka di HP < md) */}
-      <nav
-        aria-label="Navigasi Utama Mobile"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-slate-200/90 shadow-[0_-10px_30px_-6px_rgba(15,23,42,0.14)] px-2 pt-1.5 pb-safe-dock"
+      {/* FLOATING MOBILE BOTTOM NAVIGATION BAR (Gaya Pilihan Paling Atas Video: Dark Floating Pill + Top Neon Glow & Spotlight) */}
+      <div
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 px-4 pointer-events-none"
+        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.85rem)' }}
       >
-        <div className="flex items-stretch justify-between gap-1 overflow-x-auto no-scrollbar">
-          {sidebarNavItems.map((item) => {
-            const isActive = activeTab === item.id;
-            return (
-              <motion.button
-                key={item.id}
-                type="button"
-                whileTap={{ scale: 0.93 }}
-                onClick={() => handleSelectTab(item.id)}
-                className={`relative flex-1 min-w-[60px] min-h-[56px] py-1.5 px-1.5 rounded-2xl flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
-                  isActive
-                    ? 'text-white'
-                    : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
-                }`}
-              >
-                {isActive && (
-                  <motion.div
-                    layoutId="mobileDockActivePill"
-                    transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-                    className="absolute inset-0 rounded-2xl bg-gradient-to-b from-[#2563EB] to-[#1D4ED8] shadow-[0_6px_16px_-4px_rgba(37,99,235,0.55)]"
-                  />
-                )}
-                <span className="relative z-10">{item.icon}</span>
-                <span className="relative z-10 text-[11px] font-bold leading-none tracking-tight whitespace-nowrap">
-                  {item.shortLabel}
-                </span>
-              </motion.button>
-            );
-          })}
+        <nav
+          aria-label="Navigasi Utama Mobile"
+          className="pointer-events-auto relative mx-auto max-w-[390px] w-full rounded-[24px] bg-[#0B1E17]/95 backdrop-blur-xl border border-emerald-200/15 shadow-[0_18px_38px_-6px_rgba(3,18,12,0.68),0_4px_12px_-2px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.09)] px-2 overflow-hidden"
+        >
+          <div className="grid grid-cols-4 items-stretch">
+            {(
+              [
+                {
+                  id: 'dashboard' as NavTab,
+                  label: 'Dashboard',
+                  icon: <LayoutGrid className="w-[20px] h-[20px] shrink-0" />,
+                },
+                {
+                  id: 'matriks' as NavTab,
+                  label: 'Matriks',
+                  icon: <Layers className="w-[20px] h-[20px] shrink-0" />,
+                },
+                {
+                  id: 'laporan-export' as NavTab,
+                  label: 'Laporan',
+                  icon: <FileSpreadsheet className="w-[20px] h-[20px] shrink-0" />,
+                },
+                {
+                  id: 'informasi' as NavTab,
+                  label: 'Informasi',
+                  icon: <Info className="w-[20px] h-[20px] shrink-0" />,
+                },
+              ]
+            ).map((item) => {
+              const isActive = activeTab === item.id;
+              return (
+                <motion.button
+                  key={item.id}
+                  type="button"
+                  whileTap={{ scale: 0.92 }}
+                  onClick={() => handleSelectTab(item.id)}
+                  className="relative flex flex-col items-center justify-center gap-1 min-h-[62px] py-2.5 px-1 cursor-pointer select-none focus:outline-none"
+                  aria-current={isActive ? 'page' : undefined}
+                >
+                  {/* Signature Top Glow Bar + Soft Downward Spotlight (Identik Pilihan Atas Video) */}
+                  {isActive && (
+                    <motion.div
+                      layoutId="mobileFloatingSpotlight"
+                      transition={{ type: 'spring', stiffness: 440, damping: 32 }}
+                      className="absolute inset-0 pointer-events-none flex flex-col items-center"
+                    >
+                      {/* Garis Lampu Atas Menyala */}
+                      <span className="w-8 h-[3px] rounded-b-full bg-gradient-to-r from-emerald-300 via-[#34D399] to-emerald-300 shadow-[0_0_12px_2px_rgba(52,211,153,0.95)]" />
+                      {/* Sorotan Cahaya Radial ke Bawah Menyinari Ikon */}
+                      <span
+                        className="w-16 h-12 -mt-0.5 rounded-b-full opacity-90"
+                        style={{
+                          background:
+                            'radial-gradient(ellipse 75% 85% at 50% 0%, rgba(52,211,153,0.34) 0%, rgba(16,185,129,0.12) 48%, rgba(16,185,129,0) 100%)',
+                        }}
+                      />
+                    </motion.div>
+                  )}
 
-          {/* Tombol Keluar Cepat di Ujung Kanan Dock Mobile */}
-          <button
-            type="button"
-            onClick={handleLogout}
-            title="Keluar Sistem"
-            className="min-w-[56px] min-h-[56px] py-1.5 px-1.5 rounded-2xl flex flex-col items-center justify-center gap-1 text-rose-600 bg-rose-50/80 active:scale-95 transition-all cursor-pointer shrink-0"
-          >
-            <LogOut className="w-5 h-5 shrink-0" />
-            <span className="text-[11px] font-bold leading-none tracking-tight whitespace-nowrap">
-              Keluar
-            </span>
-          </button>
-        </div>
-      </nav>
+                  <motion.span
+                    animate={{
+                      y: isActive ? -1 : 0,
+                      scale: isActive ? 1.06 : 1,
+                    }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+                    className={`relative z-10 transition-colors duration-200 ${
+                      isActive
+                        ? 'text-[#34D399] drop-shadow-[0_0_8px_rgba(52,211,153,0.65)]'
+                        : 'text-emerald-100/45 hover:text-emerald-100/80'
+                    }`}
+                  >
+                    {item.icon}
+                  </motion.span>
+                  <span
+                    className={`relative z-10 text-[10px] leading-none tracking-tight whitespace-nowrap transition-colors duration-200 ${
+                      isActive
+                        ? 'font-bold text-emerald-100'
+                        : 'font-medium text-emerald-100/45'
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                </motion.button>
+              );
+            })}
+          </div>
+        </nav>
+      </div>
 
       {/* POPOUT MODAL INPUT & EDIT MATRIKS (4 LANGKAH LENGKAP DARI REKENING S.D. REALISASI) */}
       <MatrixInputModal
@@ -1297,7 +1528,7 @@ export default function App() {
         onSave={handleSaveMatrixModal}
       />
 
-      {/* Notifikasi Toast Sukses & Gagal dengan Transisi Halus (Di HP naik di atas Bottom Dock) */}
+      {/* Notifikasi Toast Sukses & Gagal dengan Transisi Halus (Di HP naik di atas Floating Dock) */}
       <div className="fixed bottom-24 md:bottom-5 right-3 sm:right-5 left-3 sm:left-auto z-50 flex flex-col gap-2 max-w-sm w-auto sm:w-full pointer-events-none">
         <AnimatePresence>
           {toasts.map((t) => (

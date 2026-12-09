@@ -17,7 +17,7 @@ import {
   UserRole,
 } from '../types/oppkpke';
 import { exportMatrixToExcel } from '../utils/excelService';
-import { formatNumber, formatRupiah } from '../utils/formatters';
+import { formatNumber, formatRupiah, formatRupiahCompact } from '../utils/formatters';
 import { StatusIndicator } from './ui/StatusIndicator';
 
 interface ReportsExportViewProps {
@@ -155,32 +155,32 @@ export const ReportsExportView: React.FC<ReportsExportViewProps> = ({
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
-      className="space-y-6"
+      className="space-y-4 sm:space-y-6"
     >
       {/* Header Laporan & Export */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-slate-200/80">
-        <div>
-          <p className="text-xs font-medium text-sky-700 mb-1">
-            Pusat Pelaporan & Ekspor Matriks Excel · {activePeriode.nama_periode}
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-6 shadow-[0_8px_25px_-8px_rgba(15,23,42,0.05)] flex flex-col lg:flex-row lg:items-end justify-between gap-3.5 sm:gap-4">
+        <div className="min-w-0">
+          <p className="text-[11px] sm:text-xs font-semibold text-[#059669] mb-0.5 sm:mb-1">
+            Pusat Pelaporan & Ekspor Excel · {activePeriode.nama_periode}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Laporan & Export Excel OPTIMIS (Optimalisasi Pengentasan Kemiskinan)
+          <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 leading-snug">
+            Laporan & Export Excel OPTIMIS
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-slate-500 mt-1 leading-relaxed line-clamp-2 sm:line-clamp-none">
             Seluruh hasil export sesuai dengan data aktual di database, mempertahankan urutan kolom matriks Excel asli dengan penambahan kolom Realisasi Semester 2.
           </p>
         </div>
 
         {/* Filter Cakupan OPD untuk Export */}
         {userRole === 'ADMIN' && (
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 shrink-0 w-full lg:w-auto">
             <label className="text-xs font-semibold text-slate-700 whitespace-nowrap">
               Filter OPD:
             </label>
             <select
               value={selectedOpdId}
               onChange={(e) => setSelectedOpdId(e.target.value)}
-              className="px-3.5 py-2 text-xs font-medium text-slate-800 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]"
+              className="w-full sm:w-auto h-10 px-3.5 text-xs font-medium text-slate-800 bg-[#F4F9F7] border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669]"
             >
               <option value="ALL">Seluruh OPD Kabupaten Blora ({allOpds.length} OPD)</option>
               {allOpds.map((opd) => (
@@ -193,71 +193,117 @@ export const ReportsExportView: React.FC<ReportsExportViewProps> = ({
         )}
       </div>
 
-      {/* 6 Kartu Jenis Export Excel */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {/* Kartu Jenis Export Excel */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
         {exportCards.map((card) => (
           <div
             key={card.type}
             onClick={() => setActivePreviewMode(card.type)}
-            className={`bg-white rounded-xl border p-5 flex flex-col justify-between transition-all cursor-pointer ${
+            className={`bg-white rounded-2xl border p-4 sm:p-5 flex flex-col justify-between transition-all cursor-pointer ${
               activePreviewMode === card.type
-                ? 'border-[#1E3A8A] shadow-[0_4px_16px_-4px_rgba(30,58,138,0.12)]'
-                : 'border-slate-200/80 hover:border-slate-300 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.04)]'
+                ? 'border-[#059669] ring-1 ring-emerald-500/20 shadow-[0_8px_24px_-8px_rgba(5,150,105,0.18)]'
+                : 'border-slate-200/80 hover:border-emerald-300 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.04)]'
             }`}
           >
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <div className="w-10 h-10 rounded-lg bg-slate-50 border border-slate-200/70 flex items-center justify-center">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#F4F9F7] border border-emerald-950/[0.06] flex items-center justify-center">
                   {card.icon}
                 </div>
                 <span className="text-[11px] font-medium text-slate-400">
-                  Format .XLSX Asli
+                  Format .XLSX
                 </span>
               </div>
               <h3 className="text-sm font-bold text-slate-900">{card.title}</h3>
               <p className="text-xs text-slate-500 leading-relaxed">{card.subtitle}</p>
             </div>
 
-            <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+            <div className="pt-3.5 mt-3.5 border-t border-slate-100 flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   handleExport(card.type);
                 }}
-                className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-[#1E3A8A] hover:bg-slate-900 rounded-lg transition-colors cursor-pointer"
+                className="w-full min-h-[42px] sm:min-h-0 inline-flex items-center justify-center gap-2 px-3.5 py-2.5 text-xs font-semibold text-white bg-gradient-to-r from-[#059669] to-[#047857] hover:from-[#047857] hover:to-[#065F46] rounded-xl shadow-[0_6px_16px_-6px_rgba(5,150,105,0.45)] active:scale-[0.98] transition-all cursor-pointer"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>{card.buttonLabel}</span>
+                <Download className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{card.buttonLabel}</span>
               </button>
             </div>
           </div>
         ))}
       </div>
 
-      {/* Tabel Pratinjau Struktur Kolom Export */}
-      <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_2px_12px_-3px_rgba(15,23,42,0.05)] overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/60">
+      {/* Pratinjau Data Laporan: Kartu Dinamis Mobile + Tabel Penuh Desktop */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_12px_-3px_rgba(15,23,42,0.05)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-[#F4F9F7]">
           <div>
             <h2 className="text-sm font-bold text-slate-900">
-              Pratinjau Data Laporan ({previewRows.length} Baris Sub Kegiatan)
+              Pratinjau Data Laporan ({previewRows.length} Sub Kegiatan)
             </h2>
-            <p className="text-xs text-slate-500">
-              Urutan kolom mempertahankan format matriks Excel asli dengan pemisahan Realisasi Semester 1 (Jan–Jun) dan Realisasi Semester 2 (Jul–Des)
+            <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
+              Urutan kolom mempertahankan format matriks Excel asli (Semester 1 & Semester 2)
             </p>
           </div>
           <button
+            type="button"
             onClick={() => handleExport(activePreviewMode)}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition-colors self-start sm:self-center whitespace-nowrap cursor-pointer"
+            className="w-full sm:w-auto min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-[#047857] bg-emerald-50 border border-emerald-200 rounded-xl hover:bg-emerald-100 transition-colors whitespace-nowrap cursor-pointer"
           >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
-            <span>Download Excel Sesuai Pratinjau Ini</span>
+            <FileSpreadsheet className="w-4 h-4 text-[#059669] shrink-0" />
+            <span>Download Excel Pratinjau</span>
           </button>
         </div>
 
         {activePreviewMode === 'rekap_tahunan' ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+          <>
+            {/* Mobile Card List (Rekap Tahunan) */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {rekapTahunanOpd.length === 0 ? (
+                <div className="py-10 text-center text-xs text-slate-400">
+                  Belum ada data rekapitulasi.
+                </div>
+              ) : (
+                rekapTahunanOpd.map((item) => {
+                  const pct = item.alokasi > 0 ? (item.tahunan / item.alokasi) * 100 : 0;
+                  return (
+                    <div key={item.singkatan} className="p-4 space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-slate-900 truncate">
+                            {item.singkatan}
+                          </p>
+                          <p className="text-[11px] text-slate-500 line-clamp-1">
+                            {item.nama_opd} · {item.subCount} subkeg
+                          </p>
+                        </div>
+                        <span className="text-xs font-extrabold font-mono-tabular text-[#047857] shrink-0">
+                          {pct.toFixed(1)}%
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5 p-2.5 rounded-xl bg-[#F4F9F7] text-[10.5px] font-mono-tabular">
+                        <div>
+                          <span className="text-slate-500 block">Alokasi</span>
+                          <strong className="text-slate-900">{formatRupiahCompact(item.alokasi)}</strong>
+                        </div>
+                        <div className="border-x border-slate-200/70 px-1.5">
+                          <span className="text-slate-500 block">Sem 1 / 2</span>
+                          <strong className="text-slate-800">{formatRupiahCompact(item.sem1)}</strong>
+                        </div>
+                        <div className="pl-1">
+                          <span className="text-slate-500 block">Tahunan</span>
+                          <strong className="text-[#047857]">{formatRupiahCompact(item.tahunan)}</strong>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
                   <th className="py-3 px-4">No</th>
@@ -306,9 +352,58 @@ export const ReportsExportView: React.FC<ReportsExportViewProps> = ({
               </tbody>
             </table>
           </div>
+          </>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+          <>
+            {/* Mobile Card List (Pratinjau Baris Sub Kegiatan) */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {previewRows.length === 0 ? (
+                <div className="py-10 text-center text-xs text-slate-400">
+                  Belum ada baris sub kegiatan pada filter ini.
+                </div>
+              ) : (
+                previewRows.slice(0, 12).map((r) => (
+                  <div key={r.matrix_id} className="p-4 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-[#047857] border border-emerald-200/70 font-mono-tabular text-[10.5px] font-bold">
+                        {r.kode}
+                      </span>
+                      <StatusIndicator status={r.sem1.status_verifikasi} />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-slate-900 leading-snug line-clamp-2">
+                        {r.sub_kegiatan}
+                      </p>
+                      <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                        {r.singkatan_opd} · {r.lokasi || '-'}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5 p-2.5 rounded-xl bg-[#F4F9F7] text-[10.5px] font-mono-tabular">
+                      <div>
+                        <span className="text-slate-500 block">Alokasi</span>
+                        <strong className="text-slate-900">{formatRupiahCompact(r.alokasi_anggaran)}</strong>
+                      </div>
+                      <div className="border-x border-slate-200/70 px-1.5">
+                        <span className="text-slate-500 block">Sem 1</span>
+                        <strong className="text-slate-800">{formatRupiahCompact(r.sem1.realisasi)}</strong>
+                      </div>
+                      <div className="pl-1">
+                        <span className="text-slate-500 block">Total</span>
+                        <strong className="text-[#047857]">{formatRupiahCompact(r.total_realisasi_tahunan)}</strong>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+              {previewRows.length > 12 && (
+                <div className="p-3 text-center text-[11px] text-slate-500 bg-[#F4F9F7]">
+                  Menampilkan 12 dari {previewRows.length} baris. Unduh Excel untuk melihat seluruh data lengkap.
+                </div>
+              )}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600 whitespace-nowrap">
                   <th className="py-3 px-3">No</th>
@@ -397,6 +492,7 @@ export const ReportsExportView: React.FC<ReportsExportViewProps> = ({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
     </motion.div>
