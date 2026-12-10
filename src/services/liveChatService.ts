@@ -59,9 +59,65 @@ const MESSAGES_COLLECTION = 'live_chat_messages';
 
 export function getPresenceIdForUser(user: AuthUser, activeOpd?: OPD | null): string {
   if (user.role === 'ADMIN') {
-    return ADMIN_PRESENCE_ID;
+    const adminKey = (user.user_id || user.username || 'admin')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, '_');
+    return `admin_${adminKey}`;
   }
   return user.opd_id || activeOpd?.opd_id || user.user_id;
+}
+
+export function getAdminCompactUnit(user: AuthUser): string {
+  const rawFull = String(user.instansi_lengkap || '').trim();
+  const rawLabel = String(user.instansi_label || '').trim();
+
+  if (
+    rawFull &&
+    rawFull.toUpperCase().includes('BADAN PERENCANAAN PEMBANGUNAN') &&
+    rawFull.length > 32
+  ) {
+    return 'BAPPERIDA';
+  }
+  if (rawFull && rawFull.toUpperCase() !== 'ADMIN') {
+    return rawFull;
+  }
+  if (rawLabel && rawLabel.toUpperCase() !== 'ADMIN' && rawLabel.toUpperCase() !== 'ADMIN BAPPERIDA') {
+    return rawLabel;
+  }
+  return 'BAPPERIDA';
+}
+
+export function getChatDisplayLabel(user: AuthUser, activeOpd?: OPD | null): string {
+  if (user.role === 'ADMIN') {
+    const cleanUsername = String(user.username || user.display_name || 'admin').trim();
+    const unit = getAdminCompactUnit(user);
+    if (unit && unit.toLowerCase() !== cleanUsername.toLowerCase()) {
+      return `${cleanUsername} - ${unit}`;
+    }
+    return cleanUsername;
+  }
+  return (
+    user.instansi_label ||
+    activeOpd?.singkatan ||
+    user.instansi_lengkap ||
+    user.username.toUpperCase()
+  );
+}
+
+export function getChatFullInstansi(user: AuthUser, activeOpd?: OPD | null): string {
+  if (user.role === 'ADMIN') {
+    return (
+      String(user.instansi_lengkap || '').trim() ||
+      getAdminCompactUnit(user)
+    );
+  }
+  return (
+    user.instansi_lengkap ||
+    activeOpd?.nama_opd ||
+    user.display_name ||
+    user.username
+  );
 }
 
 export function isPresenceRecordOnline(
@@ -169,14 +225,8 @@ export const LiveChatService = {
       const nowMs = Date.now();
       const nowIso = new Date(nowMs).toISOString();
 
-      const instansiLabel =
-        user.role === 'ADMIN'
-          ? 'ADMIN BAPPERIDA'
-          : user.instansi_label || activeOpd?.singkatan || user.username.toUpperCase();
-      const instansiLengkap =
-        user.role === 'ADMIN'
-          ? user.instansi_lengkap || 'Admin Bapperida Kabupaten Blora'
-          : user.instansi_lengkap || activeOpd?.nama_opd || user.display_name;
+      const instansiLabel = getChatDisplayLabel(user, activeOpd);
+      const instansiLengkap = getChatFullInstansi(user, activeOpd);
 
       await setDoc(
         doc(db, PRESENCE_COLLECTION, presenceId),
@@ -184,7 +234,10 @@ export const LiveChatService = {
           presence_id: presenceId,
           opd_id: user.role === 'ADMIN' ? null : user.opd_id || activeOpd?.opd_id || null,
           user_id: user.user_id,
-          user_name: user.display_name || instansiLabel,
+          user_name:
+            user.role === 'ADMIN'
+              ? user.username || user.display_name || instansiLabel
+              : user.display_name || instansiLabel,
           instansi_label: instansiLabel,
           instansi_lengkap: instansiLengkap,
           kategori:
@@ -326,18 +379,8 @@ export const LiveChatService = {
       const messageId = `msg_${nowMs}_${Math.random().toString(36).slice(2, 8)}`;
       const presenceId = getPresenceIdForUser(params.user, params.activeOpd);
 
-      const senderInstansi =
-        params.user.role === 'ADMIN'
-          ? 'ADMIN BAPPERIDA'
-          : params.user.instansi_label ||
-            params.activeOpd?.singkatan ||
-            params.user.username.toUpperCase();
-      const senderInstansiFull =
-        params.user.role === 'ADMIN'
-          ? params.user.instansi_lengkap || 'Admin Bapperida Kabupaten Blora'
-          : params.user.instansi_lengkap ||
-            params.activeOpd?.nama_opd ||
-            params.user.display_name;
+      const senderInstansi = getChatDisplayLabel(params.user, params.activeOpd);
+      const senderInstansiFull = getChatFullInstansi(params.user, params.activeOpd);
 
       const payload: LiveChatMessage = {
         message_id: messageId,
@@ -348,7 +391,10 @@ export const LiveChatService = {
           params.user.role === 'ADMIN'
             ? null
             : params.user.opd_id || params.activeOpd?.opd_id || null,
-        sender_name: params.user.display_name || senderInstansi,
+        sender_name:
+          params.user.role === 'ADMIN'
+            ? params.user.username || params.user.display_name || senderInstansi
+            : params.user.display_name || senderInstansi,
         sender_instansi: senderInstansi,
         sender_instansi_full: senderInstansiFull,
         sender_role: params.user.role,

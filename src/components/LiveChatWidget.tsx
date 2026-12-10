@@ -20,6 +20,8 @@ import {
   formatChatDayLabel,
   formatChatTime,
   formatRelativeLastSeen,
+  getChatDisplayLabel,
+  getChatFullInstansi,
   getPresenceIdForUser,
   isPresenceRecordOnline,
   LiveChatMessage,
@@ -32,6 +34,7 @@ interface LiveChatWidgetProps {
   currentUser: AuthUser;
   activeOpd: OPD;
   allOpds: OPD[];
+  allUsers: AuthUser[];
 }
 
 interface RosterItem {
@@ -54,6 +57,7 @@ export const LiveChatWidget: React.FC<LiveChatWidgetProps> = ({
   currentUser,
   activeOpd,
   allOpds,
+  allUsers,
 }) => {
   const myPresenceId = useMemo(
     () => getPresenceIdForUser(currentUser, activeOpd),
@@ -213,26 +217,46 @@ export const LiveChatWidget: React.FC<LiveChatWidgetProps> = ({
     return map;
   }, [presenceRecords]);
 
-  // Daftar lengkap seluruh instansi (Admin + seluruh OPD) beserta status Online/Offline real-time
+  // Daftar seluruh akun Admin dari manajemen user (untuk menampilkan masing-masing Admin secara terpisah)
+  const adminUsers = useMemo(() => {
+    const map = new Map<string, AuthUser>();
+    allUsers.forEach((u) => {
+      if (u.role === 'ADMIN') {
+        map.set(u.user_id, u);
+      }
+    });
+    if (currentUser.role === 'ADMIN' && !map.has(currentUser.user_id)) {
+      map.set(currentUser.user_id, currentUser);
+    }
+    return Array.from(map.values());
+  }, [allUsers, currentUser]);
+
+  const adminUsersById = useMemo(() => {
+    const map = new Map<string, AuthUser>();
+    adminUsers.forEach((u) => map.set(u.user_id, u));
+    return map;
+  }, [adminUsers]);
+
+  // Daftar lengkap seluruh instansi (semua akun Admin + seluruh OPD) beserta status Online/Offline real-time
   const rosterItems = useMemo<RosterItem[]>(() => {
     const itemsMap = new Map<string, RosterItem>();
 
-    // 1. Admin Bapperida selalu masuk daftar
-    const adminRec = presenceById.get(ADMIN_PRESENCE_ID);
-    const isMeAdmin = myPresenceId === ADMIN_PRESENCE_ID;
-    itemsMap.set(ADMIN_PRESENCE_ID, {
-      presence_id: ADMIN_PRESENCE_ID,
-      instansi_label: 'ADMIN BAPPERIDA',
-      instansi_lengkap:
-        adminRec?.instansi_lengkap || 'Admin Bapperida Kabupaten Blora',
-      kategori: 'Admin',
-      role: 'ADMIN',
-      isOnline: isMeAdmin ? true : isPresenceRecordOnline(adminRec, nowMs),
-      isMe: isMeAdmin,
-      lastSeenMs: isMeAdmin ? nowMs : adminRec?.last_seen_ms || null,
-      activeUserName: isMeAdmin
-        ? currentUser.display_name
-        : adminRec?.user_name || null,
+    // 1. Seluruh akun Admin terdaftar (format: [username - nama instansi/unit])
+    adminUsers.forEach((adminUser) => {
+      const pid = getPresenceIdForUser(adminUser, null);
+      const rec = presenceById.get(pid);
+      const isMe = myPresenceId === pid || currentUser.user_id === adminUser.user_id;
+      itemsMap.set(pid, {
+        presence_id: pid,
+        instansi_label: getChatDisplayLabel(adminUser, null),
+        instansi_lengkap: getChatFullInstansi(adminUser, null),
+        kategori: 'Admin',
+        role: 'ADMIN',
+        isOnline: isMe ? true : isPresenceRecordOnline(rec, nowMs),
+        isMe,
+        lastSeenMs: isMe ? nowMs : rec?.last_seen_ms || null,
+        activeUserName: adminUser.username || adminUser.display_name || null,
+      });
     });
 
     // 2. Seluruh OPD / Puskesmas / Kecamatan / Kelurahan dari master allOpds
@@ -252,8 +276,12 @@ export const LiveChatWidget: React.FC<LiveChatWidgetProps> = ({
       });
     });
 
-    // 3. Jika ada akun instansi yang sudah pernah aktif di Firestore tetapi belum ada di allOpds
+    // 3. Jika ada akun instansi/admin lain yang sudah pernah aktif di Firestore tetapi belum ada di daftar lokal
     presenceRecords.forEach((rec) => {
+      // Abaikan dokumen presence lama 'admin-bapperida' agar tidak duplikat dengan daftar akun Admin per-user
+      if (rec.presence_id === ADMIN_PRESENCE_ID && adminUsers.length > 0) {
+        return;
+      }
       if (!itemsMap.has(rec.presence_id)) {
         const isMe = myPresenceId === rec.presence_id;
         itemsMap.set(rec.presence_id, {
@@ -279,7 +307,16 @@ export const LiveChatWidget: React.FC<LiveChatWidgetProps> = ({
       }
       return a.instansi_label.localeCompare(b.instansi_label, 'id');
     });
-  }, [allOpds, presenceById, presenceRecords, myPresenceId, nowMs, currentUser.display_name]);
+  }, [
+    adminUsers,
+    allOpds,
+    presenceById,
+    presenceRecords,
+    myPresenceId,
+    nowMs,
+    currentUser.user_id,
+    currentUser.display_name,
+  ]);
 
   const onlineRoster = useMemo(
     () => rosterItems.filter((item) => item.isOnline),
@@ -415,10 +452,10 @@ export const LiveChatWidget: React.FC<LiveChatWidgetProps> = ({
     }
   };
 
-  const myInstansiDisplay =
-    currentUser.role === 'ADMIN'
-      ? 'ADMIN BAPPERIDA'
-      : currentUser.instansi_label || activeOpd.singkatan;
+  const myInstansiDisplay = useMemo(
+    () => getChatDisplayLabel(currentUser, activeOpd),
+    [currentUser, activeOpd]
+  );
 
   return (
     <>
@@ -556,7 +593,7 @@ export const LiveChatWidget: React.FC<LiveChatWidgetProps> = ({
                         {item.role === 'ADMIN' && (
                           <ShieldCheck className="w-3 h-3 text-emerald-300 shrink-0" />
                         )}
-                        <span className="max-w-[110px] truncate">
+                        <span className="max-w-[160px] truncate">
                           {item.instansi_label}
                         </span>
                       </button>
@@ -593,10 +630,25 @@ export const LiveChatWidget: React.FC<LiveChatWidgetProps> = ({
                         : null;
                       const showDayDivider = currentDay !== prevDay;
 
-                      const isMine = msg.sender_presence_id === myPresenceId;
-                      const isSenderOnline = onlinePresenceIds.has(
-                        msg.sender_presence_id
-                      );
+                      const matchedAdminUser =
+                        msg.sender_role === 'ADMIN' && msg.sender_user_id
+                          ? adminUsersById.get(msg.sender_user_id)
+                          : undefined;
+                      const resolvedSenderLabel = matchedAdminUser
+                        ? getChatDisplayLabel(matchedAdminUser, null)
+                        : msg.sender_instansi;
+                      const resolvedPresenceId = matchedAdminUser
+                        ? getPresenceIdForUser(matchedAdminUser, null)
+                        : msg.sender_presence_id;
+
+                      const isMine =
+                        resolvedPresenceId === myPresenceId ||
+                        msg.sender_presence_id === myPresenceId ||
+                        (Boolean(msg.sender_user_id) &&
+                          msg.sender_user_id === currentUser.user_id);
+                      const isSenderOnline =
+                        onlinePresenceIds.has(resolvedPresenceId) ||
+                        onlinePresenceIds.has(msg.sender_presence_id);
                       const canDelete = isMine || currentUser.role === 'ADMIN';
 
                       return (
@@ -624,22 +676,27 @@ export const LiveChatWidget: React.FC<LiveChatWidgetProps> = ({
                                   title={isSenderOnline ? 'Online' : 'Offline'}
                                 />
                                 {msg.sender_role === 'ADMIN' ? (
-                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-900 text-emerald-100 text-[10px] font-bold">
-                                    <ShieldCheck className="w-3 h-3 text-emerald-300" />
-                                    {msg.sender_instansi}
+                                  <span
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-900 text-emerald-100 text-[10px] font-bold truncate"
+                                    title={msg.sender_instansi_full}
+                                  >
+                                    <ShieldCheck className="w-3 h-3 text-emerald-300 shrink-0" />
+                                    <span className="truncate">{resolvedSenderLabel}</span>
                                   </span>
                                 ) : (
-                                  <span className="text-[11px] font-bold text-emerald-900 truncate">
-                                    {msg.sender_instansi}
-                                  </span>
-                                )}
-                                {msg.sender_name &&
-                                  msg.sender_name.toLowerCase() !==
-                                    msg.sender_instansi.toLowerCase() && (
-                                    <span className="text-[10px] text-slate-400 truncate">
-                                      • {msg.sender_name}
+                                  <>
+                                    <span className="text-[11px] font-bold text-emerald-900 truncate">
+                                      {resolvedSenderLabel}
                                     </span>
-                                  )}
+                                    {msg.sender_name &&
+                                      msg.sender_name.toLowerCase() !==
+                                        resolvedSenderLabel.toLowerCase() && (
+                                        <span className="text-[10px] text-slate-400 truncate">
+                                          • {msg.sender_name}
+                                        </span>
+                                      )}
+                                  </>
+                                )}
                               </div>
                             )}
 
@@ -693,7 +750,7 @@ export const LiveChatWidget: React.FC<LiveChatWidgetProps> = ({
                                   onClick={() => {
                                     setReplyTarget({
                                       message_id: msg.message_id,
-                                      sender_instansi: msg.sender_instansi,
+                                      sender_instansi: resolvedSenderLabel,
                                       text: msg.text,
                                     });
                                     inputRef.current?.focus();
