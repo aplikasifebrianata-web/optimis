@@ -1989,7 +1989,16 @@ export class DatabaseService {
       let filledScore = 0;
       if (m.kode.trim() && m.sub_kegiatan.trim()) filledScore += 1;
       if (hasAktivitas) filledScore += 1;
-      if (alokasi > 0 || alokasiPerubahan > 0) filledScore += 1;
+      if (
+        alokasi >= 0 &&
+        (alokasi > 0 ||
+          alokasiPerubahan > 0 ||
+          hasAktivitas ||
+          Boolean(m.sumber_pembiayaan.trim()) ||
+          Boolean(m.sumber_pembiayaan_perubahan?.trim()))
+      ) {
+        filledScore += 1;
+      }
       if (
         m.sumber_pembiayaan.trim() ||
         (m.sumber_pembiayaan_perubahan && m.sumber_pembiayaan_perubahan.trim())
@@ -2032,7 +2041,7 @@ export class DatabaseService {
           m.kegiatan.trim() &&
           m.sub_kegiatan.trim() &&
           hasAktivitas &&
-          m.alokasi_anggaran > 0 &&
+          m.alokasi_anggaran >= 0 &&
           m.sumber_pembiayaan.trim() &&
           m.sifat_bantuan &&
           (m.jumlah_sasaran > 0 || (m.keterangan_sasaran && m.keterangan_sasaran.trim())) &&

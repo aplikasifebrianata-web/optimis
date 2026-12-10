@@ -209,12 +209,15 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
   const [aktivitasTidakLangsungSem2, setAktivitasTidakLangsungSem2] = useState<string>('');
   const [aktivitasPenunjangSem2, setAktivitasPenunjangSem2] = useState<string>('');
   const [alokasiAnggaran, setAlokasiAnggaran] = useState<number>(0);
+  const [alokasiAnggaranTouched, setAlokasiAnggaranTouched] = useState<boolean>(true);
   const [selectedSumberList, setSelectedSumberList] = useState<string[]>(['APBD Kabupaten']);
   const [customSumberInput, setCustomSumberInput] = useState<string>('');
 
-  // State Alokasi Anggaran Perubahan & Sumber Pendanaan Perubahan (Semester 2)
+  // State Alokasi Anggaran Perubahan & Sumber Pendanaan Perubahan (Semester 2, diperbolehkan mengisi "0")
   const [showAnggaranPerubahan, setShowAnggaranPerubahan] = useState<boolean>(false);
   const [alokasiAnggaranPerubahan, setAlokasiAnggaranPerubahan] = useState<number>(0);
+  const [alokasiAnggaranPerubahanTouched, setAlokasiAnggaranPerubahanTouched] =
+    useState<boolean>(true);
   const [selectedSumberPerubahanList, setSelectedSumberPerubahanList] = useState<string[]>([
     'APBDP Kabupaten',
   ]);
@@ -331,6 +334,11 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
             setAktivitasTidakLangsungSem2(parsed.aktivitasTidakLangsungSem2 ?? '');
             setAktivitasPenunjangSem2(parsed.aktivitasPenunjangSem2 ?? '');
             setAlokasiAnggaran(Number(parsed.alokasiAnggaran) || 0);
+            setAlokasiAnggaranTouched(
+              parsed.alokasiAnggaranTouched !== undefined
+                ? Boolean(parsed.alokasiAnggaranTouched)
+                : true
+            );
             setSelectedSumberList(
               Array.isArray(parsed.selectedSumberList) && parsed.selectedSumberList.length > 0
                 ? parsed.selectedSumberList
@@ -339,6 +347,11 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
             setCustomSumberInput(parsed.customSumberInput ?? '');
             setShowAnggaranPerubahan(Boolean(parsed.showAnggaranPerubahan));
             setAlokasiAnggaranPerubahan(Number(parsed.alokasiAnggaranPerubahan) || 0);
+            setAlokasiAnggaranPerubahanTouched(
+              parsed.alokasiAnggaranPerubahanTouched !== undefined
+                ? Boolean(parsed.alokasiAnggaranPerubahanTouched)
+                : true
+            );
             setSelectedSumberPerubahanList(
               Array.isArray(parsed.selectedSumberPerubahanList) &&
                 parsed.selectedSumberPerubahanList.length > 0
@@ -407,6 +420,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
         setAktivitasTidakLangsungSem2(initialRow.aktivitas_real_tidak_langsung_sem2 || '');
         setAktivitasPenunjangSem2(initialRow.aktivitas_real_penunjang_sem2 || '');
         setAlokasiAnggaran(initialRow.alokasi_anggaran || 0);
+        setAlokasiAnggaranTouched(true);
 
         const rawSumber = initialRow.sumber_pembiayaan || 'APBD Kabupaten';
         const parsedSumber = rawSumber
@@ -421,6 +435,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
           Boolean(initialRow.sumber_pembiayaan_perubahan?.trim());
         setShowAnggaranPerubahan(hasPerubahan);
         setAlokasiAnggaranPerubahan(Number(initialRow.alokasi_anggaran_perubahan) || 0);
+        setAlokasiAnggaranPerubahanTouched(true);
         const rawSumberPerubahan =
           initialRow.sumber_pembiayaan_perubahan?.trim() || 'APBDP Kabupaten';
         const parsedSumberPerubahan = rawSumberPerubahan
@@ -526,10 +541,12 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
         setAktivitasTidakLangsungSem2('');
         setAktivitasPenunjangSem2('');
         setAlokasiAnggaran(0);
+        setAlokasiAnggaranTouched(true);
         setSelectedSumberList(['APBD Kabupaten']);
         setCustomSumberInput('');
         setShowAnggaranPerubahan(false);
         setAlokasiAnggaranPerubahan(0);
+        setAlokasiAnggaranPerubahanTouched(true);
         setSelectedSumberPerubahanList(['APBDP Kabupaten']);
         setCustomSumberPerubahanInput('');
         setSifatBantuan('Berkelanjutan');
@@ -614,10 +631,12 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
           aktivitasTidakLangsungSem2,
           aktivitasPenunjangSem2,
           alokasiAnggaran,
+          alokasiAnggaranTouched,
           selectedSumberList,
           customSumberInput,
           showAnggaranPerubahan,
           alokasiAnggaranPerubahan,
+          alokasiAnggaranPerubahanTouched,
           selectedSumberPerubahanList,
           customSumberPerubahanInput,
           sifatBantuan,
@@ -670,10 +689,12 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
     aktivitasTidakLangsungSem2,
     aktivitasPenunjangSem2,
     alokasiAnggaran,
+    alokasiAnggaranTouched,
     selectedSumberList,
     customSumberInput,
     showAnggaranPerubahan,
     alokasiAnggaranPerubahan,
+    alokasiAnggaranPerubahanTouched,
     selectedSumberPerubahanList,
     customSumberPerubahanInput,
     sifatBantuan,
@@ -937,6 +958,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
     setAktivitasTidakLangsungSem2(row.aktivitas_real_tidak_langsung_sem2 || '');
     setAktivitasPenunjangSem2(row.aktivitas_real_penunjang_sem2 || '');
     setAlokasiAnggaran(row.alokasi_anggaran || 0);
+    setAlokasiAnggaranTouched(true);
 
     const rawSumber = row.sumber_pembiayaan || 'APBD Kabupaten';
     const parsedSumber = rawSumber
@@ -951,6 +973,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
       Boolean(row.sumber_pembiayaan_perubahan?.trim());
     setShowAnggaranPerubahan(hasPerubahan);
     setAlokasiAnggaranPerubahan(Number(row.alokasi_anggaran_perubahan) || 0);
+    setAlokasiAnggaranPerubahanTouched(true);
     const rawSumberPerubahan =
       row.sumber_pembiayaan_perubahan?.trim() || 'APBDP Kabupaten';
     const parsedSumberPerubahan = rawSumberPerubahan
@@ -1045,10 +1068,12 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
     setAktivitasTidakLangsungSem2('');
     setAktivitasPenunjangSem2('');
     setAlokasiAnggaran(0);
+    setAlokasiAnggaranTouched(true);
     setSelectedSumberList(['APBD Kabupaten']);
     setCustomSumberInput('');
     setShowAnggaranPerubahan(false);
     setAlokasiAnggaranPerubahan(0);
+    setAlokasiAnggaranPerubahanTouched(true);
     setSelectedSumberPerubahanList(['APBDP Kabupaten']);
     setCustomSumberPerubahanInput('');
     setSifatBantuan('Berkelanjutan');
@@ -1086,6 +1111,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
   const handlePullAlokasiMurniToPerubahan = () => {
     setShowAnggaranPerubahan(true);
     setAlokasiAnggaranPerubahan(alokasiAnggaran);
+    setAlokasiAnggaranPerubahanTouched(true);
     if (selectedSumberList.length > 0) {
       setSelectedSumberPerubahanList([...selectedSumberList]);
     }
@@ -1128,8 +1154,20 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
   // Pada pengisian Semester 2, Alokasi Anggaran & Sumber Pendanaan Semester 1 terkunci apabila Semester 1 sudah Terverifikasi Admin
   const isSem1BudgetLocked = selectedSemester === 2 && Boolean(isSem1Verified);
 
+  const isAlokasiMurniFilled =
+    alokasiAnggaran >= 0 &&
+    (alokasiAnggaranTouched || alokasiAnggaran > 0 || Boolean(effectiveRow));
+  const isAlokasiPerubahanFilled =
+    selectedSemester === 2 &&
+    showAnggaranPerubahan &&
+    alokasiAnggaranPerubahan >= 0 &&
+    (alokasiAnggaranPerubahanTouched ||
+      alokasiAnggaranPerubahan > 0 ||
+      Boolean(effectiveRow?.sumber_pembiayaan_perubahan?.trim()));
+  const isPaguFilled = isAlokasiMurniFilled || isAlokasiPerubahanFilled;
+
   const effectiveAlokasiForSem2 =
-    showAnggaranPerubahan && alokasiAnggaranPerubahan > 0
+    showAnggaranPerubahan && isAlokasiPerubahanFilled
       ? alokasiAnggaranPerubahan
       : alokasiAnggaran;
 
@@ -1199,9 +1237,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
   const hasAktivitas = selectedSemester === 2 ? hasSem2Aktivitas || hasSem1Aktivitas : hasSem1Aktivitas;
 
   const step2Done = Boolean(
-    hasAktivitas &&
-      (alokasiAnggaran > 0 || (selectedSemester === 2 && alokasiAnggaranPerubahan > 0)) &&
-      selectedSumberList.length > 0
+    hasAktivitas && isPaguFilled && selectedSumberList.length > 0
   );
   const step3Sem1Done = Boolean(
     sifatBantuan &&
@@ -1231,7 +1267,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
     if (kodeRekening.trim() && subKegiatan.trim() && !duplicateRowMatch) score += 1;
     if (program.trim() && kegiatan.trim()) score += 1;
     if (hasAktivitas) score += 1;
-    if (alokasiAnggaran > 0 || (selectedSemester === 2 && alokasiAnggaranPerubahan > 0)) score += 1;
+    if (isPaguFilled) score += 1;
     if (selectedSumberList.length > 0) score += 1;
     if (
       selectedSemester === 2
@@ -1264,8 +1300,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
     program,
     kegiatan,
     hasAktivitas,
-    alokasiAnggaran,
-    alokasiAnggaranPerubahan,
+    isPaguFilled,
     selectedSumberList,
     selectedSemester,
     deskripsiSasaran,
@@ -1347,7 +1382,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
     );
 
     const hasValidPerubahan =
-      selectedSemester === 2 && showAnggaranPerubahan && alokasiAnggaranPerubahan > 0;
+      selectedSemester === 2 && showAnggaranPerubahan && isAlokasiPerubahanFilled;
 
     // Jika di Semester 2 menambah sub kegiatan baru (effectiveRow === null),
     // salin aktivitas & karakteristik Semester 2 ke baseline utama bila field Semester 1 belum diisi
@@ -2691,9 +2726,13 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                           <label className="block text-xs font-semibold text-slate-700">
                             Alokasi Anggaran (Rp) <span className="text-rose-600">*</span>
                           </label>
-                          {isSem1BudgetLocked && (
+                          {isSem1BudgetLocked ? (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold">
                               <Lock className="w-3 h-3" /> Terkunci (Sem 1 Terverifikasi)
+                            </span>
+                          ) : (
+                            <span className="text-[10.5px] font-medium text-emerald-700">
+                              Diperbolehkan mengisi &quot;0&quot;
                             </span>
                           )}
                         </div>
@@ -2705,10 +2744,16 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                             type="text"
                             inputMode="numeric"
                             disabled={isSem1BudgetLocked}
-                            value={alokasiAnggaran > 0 ? formatNumber(alokasiAnggaran) : ''}
-                            onChange={(e) =>
-                              setAlokasiAnggaran(parseNumericInput(e.target.value))
+                            value={
+                              alokasiAnggaranTouched || alokasiAnggaran > 0
+                                ? formatNumber(alokasiAnggaran)
+                                : ''
                             }
+                            onChange={(e) => {
+                              const raw = e.target.value.trim();
+                              setAlokasiAnggaranTouched(raw !== '');
+                              setAlokasiAnggaran(parseNumericInput(raw));
+                            }}
                             placeholder="0"
                             className={`w-full pl-10 pr-4 py-2.5 text-sm font-mono-tabular font-bold rounded-xl border ${
                               isSem1BudgetLocked
@@ -2892,9 +2937,14 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
 
                             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
                               <div className="lg:col-span-5">
-                                <label className="block text-xs font-bold text-indigo-950 mb-1.5">
-                                  Alokasi Anggaran Perubahan (Rp) <span className="text-rose-600">*</span>
-                                </label>
+                                <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
+                                  <label className="block text-xs font-bold text-indigo-950">
+                                    Alokasi Anggaran Perubahan (Rp) <span className="text-rose-600">*</span>
+                                  </label>
+                                  <span className="text-[10.5px] font-medium text-indigo-700">
+                                    Diperbolehkan mengisi &quot;0&quot;
+                                  </span>
+                                </div>
                                 <div className="relative">
                                   <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-indigo-400">
                                     Rp
@@ -2903,13 +2953,15 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                     type="text"
                                     inputMode="numeric"
                                     value={
-                                      alokasiAnggaranPerubahan > 0
+                                      alokasiAnggaranPerubahanTouched || alokasiAnggaranPerubahan > 0
                                         ? formatNumber(alokasiAnggaranPerubahan)
                                         : ''
                                     }
-                                    onChange={(e) =>
-                                      setAlokasiAnggaranPerubahan(parseNumericInput(e.target.value))
-                                    }
+                                    onChange={(e) => {
+                                      const raw = e.target.value.trim();
+                                      setAlokasiAnggaranPerubahanTouched(raw !== '');
+                                      setAlokasiAnggaranPerubahan(parseNumericInput(raw));
+                                    }}
                                     placeholder="0"
                                     className="w-full pl-10 pr-4 py-2.5 text-sm font-mono-tabular font-bold text-slate-900 bg-white border border-indigo-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
                                   />
@@ -3606,7 +3658,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                         </span>
                       </div>
 
-                      {showAnggaranPerubahan && alokasiAnggaranPerubahan > 0 && (
+                      {showAnggaranPerubahan && isAlokasiPerubahanFilled && (
                         <div className="pl-4 border-l border-indigo-200">
                           <span className="block text-xs font-semibold text-indigo-700">
                             Alokasi Anggaran Perubahan (Semester 2)
@@ -3870,7 +3922,7 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                     {/* REALISASI FINAL (PENJUMLAHAN SEMESTER 1 DAN SEMESTER 2) & PERHITUNGAN SISA PAGU ANGGARAN */}
                     {selectedSemester === 2 && (() => {
                       const paguPerubahanAcuan =
-                        showAnggaranPerubahan && alokasiAnggaranPerubahan > 0
+                        showAnggaranPerubahan && isAlokasiPerubahanFilled
                           ? alokasiAnggaranPerubahan
                           : alokasiAnggaran;
                       const realisasiFinal = realisasiSem1 + realisasiSem2;
@@ -3978,9 +4030,9 @@ export const MatrixInputModal: React.FC<MatrixInputModalProps> = ({
                                 <p className="text-sm font-mono-tabular font-extrabold text-slate-900 mt-1">
                                   {formatRupiah(paguPerubahanAcuan)}
                                 </p>
-                                {!(showAnggaranPerubahan && alokasiAnggaranPerubahan > 0) && (
+                                {!(showAnggaranPerubahan && isAlokasiPerubahanFilled) && (
                                   <span className="block text-[10px] text-slate-500 mt-0.5">
-                                    (Menggunakan Pagu Murni karena Perubahan belum diisi)
+                                    (Menggunakan Pagu Murni karena Perubahan belum dibuka)
                                   </span>
                                 )}
                               </div>
