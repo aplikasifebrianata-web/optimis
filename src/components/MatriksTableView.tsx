@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Search,
@@ -58,6 +58,8 @@ interface MatriksTableViewProps {
   onDeleteMatrixRow?: (matrixId: string) => void;
   onImportExcelRows: (parsedRows: ParsedExcelBaseRow[]) => void;
   onShowToast: (type: 'success' | 'error', message: string) => void;
+  initialOpdFilter?: string | null;
+  onConsumeInitialOpdFilter?: () => void;
 }
 
 export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
@@ -71,9 +73,20 @@ export const MatriksTableView: React.FC<MatriksTableViewProps> = ({
   onDeleteMatrixRow,
   onImportExcelRows,
   onShowToast,
+  initialOpdFilter,
+  onConsumeInitialOpdFilter,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedOpdFilter, setSelectedOpdFilter] = useState<string>('ALL');
+  const [selectedOpdFilter, setSelectedOpdFilter] = useState<string>(
+    initialOpdFilter || 'ALL'
+  );
+
+  useEffect(() => {
+    if (initialOpdFilter) {
+      setSelectedOpdFilter(initialOpdFilter);
+      onConsumeInitialOpdFilter?.();
+    }
+  }, [initialOpdFilter, onConsumeInitialOpdFilter]);
   const [selectedStrategi, setSelectedStrategi] = useState<string>('ALL');
   const [selectedSemStatus, setSelectedSemStatus] = useState<string>('ALL');
   const [sortBy, setSortBy] = useState<string>('opd_asc');

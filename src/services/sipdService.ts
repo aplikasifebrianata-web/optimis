@@ -14,7 +14,26 @@ import { KodeSipdItem, OPD } from '../types/oppkpke';
 
 // Data awal Kode SIPD di-0-kan (kosong) sampai pengguna melampirkan / mengunggah CSV baru
 const SIPD_CSV_URLS: string[] = [];
-const SIPD_CHUNK_SIZE = 200;
+const SIPD_CHUNK_SIZE = 120;
+const SIPD_BATCH_CONCURRENCY = 3;
+
+export interface SipdSyncProgress {
+  phase:
+    | 'auth'
+    | 'checking'
+    | 'pushing'
+    | 'pulling'
+    | 'cleaning'
+    | 'finalizing'
+    | 'done'
+    | 'error';
+  percent: number;
+  current: number;
+  total: number;
+  message: string;
+}
+
+export type SipdSyncProgressCallback = (progress: SipdSyncProgress) => void;
 
 const LEGACY_SIPD_KEYS = [
   'e_oppkpke_blora_sipd_uploaded_master_v1',
@@ -30,6 +49,7 @@ const SIPD_STORAGE_KEYS = {
   CUSTOM_ITEMS: 'e_oppkpke_blora_sipd_custom_v2',
   EDITED_MAP: 'e_oppkpke_blora_sipd_edited_v2',
   DELETED_IDS: 'e_oppkpke_blora_sipd_deleted_v2',
+  DIRTY_AT: 'e_oppkpke_blora_sipd_dirty_at_v2',
 };
 
 // Bersihkan cache v1 lama agar data Kode SIPD benar-benar 0
@@ -45,6 +65,11 @@ let loadingPromise: Promise<{
   uniqueRows: KodeSipdItem[];
   allRows: KodeSipdItem[];
 }> | null = null;
+
+// Lock agar pull/snapshot dari Firestore tidak pernah menimpa proses push yang sedang berjalan
+let isPushingToCloud = false;
+let inFlightPushPromise: Promise<{ success: boolean; error?: string }> | null = null;
+let lastPushFinishedAtMs = 0;
 
 /**
  * Kamus singkatan resmi Perangkat Daerah / Instansi Kabupaten Blora ke Nama Sub Unit SIPD
@@ -190,32 +215,40 @@ export function parseDelimitedCsv(text: string, delimiter = ';'): string[][] {
 }
 
 function getUploadedMasterItems(): KodeSipdItem[] | null {
+  if (cachedUniqueCsvRows && cachedUniqueCsvRows.length > 0) {
+    return cachedUniqueCsvRows;
+  }
   try {
     const raw = localStorage.getItem(SIPD_STORAGE_KEYS.UPLOADED_MASTER);
-    if (!raw) {
-      return cachedUniqueCsvRows && cachedUniqueCsvRows.length > 0
-        ? cachedUniqueCsvRows
-        : null;
-    }
+    if (!raw) return null;
     const parsed = JSON.parse(raw) as KodeSipdItem[];
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      cachedUniqueCsvRows = parsed;
+      return parsed;
+    }
+    return null;
   } catch {
-    return cachedUniqueCsvRows && cachedUniqueCsvRows.length > 0
-      ? cachedUniqueCsvRows
-      : null;
+    return null;
   }
 }
 
 function saveUploadedMasterItems(
   items: KodeSipdItem[],
   meta: { fileName: string; totalRawRows: number; uniqueCount: number; uploadedAt: string }
-): void {
+): boolean {
   cachedUniqueCsvRows = items;
   try {
     localStorage.setItem(SIPD_STORAGE_KEYS.UPLOADED_META, JSON.stringify(meta));
     localStorage.setItem(SIPD_STORAGE_KEYS.UPLOADED_MASTER, JSON.stringify(items));
+    return true;
   } catch (e) {
     console.error('Gagal menyimpan master CSV SIPD ke storage:', e);
+    try {
+      localStorage.setItem(SIPD_STORAGE_KEYS.UPLOADED_META, JSON.stringify(meta));
+    } catch {
+      // ignore meta storage failure
+    }
+    return false;
   }
 }
 
@@ -232,6 +265,32 @@ export function getUploadedSipdMeta(): {
   } catch {
     return null;
   }
+}
+
+function getLocalDirtyAt(): string | null {
+  try {
+    return localStorage.getItem(SIPD_STORAGE_KEYS.DIRTY_AT);
+  } catch {
+    return null;
+  }
+}
+
+function setLocalDirtyAt(iso: string | null): void {
+  try {
+    if (iso) {
+      localStorage.setItem(SIPD_STORAGE_KEYS.DIRTY_AT, iso);
+    } else {
+      localStorage.removeItem(SIPD_STORAGE_KEYS.DIRTY_AT);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function parseIsoMs(iso?: string | null): number {
+  if (!iso) return 0;
+  const ms = Date.parse(iso);
+  return Number.isNaN(ms) ? 0 : ms;
 }
 
 function getCustomSipdItems(): KodeSipdItem[] {
@@ -288,17 +347,37 @@ function saveDeletedSipdIds(ids: Set<string>): void {
   }
 }
 
+function clearLocalOverlayStores(): void {
+  try {
+    localStorage.removeItem(SIPD_STORAGE_KEYS.CUSTOM_ITEMS);
+    localStorage.removeItem(SIPD_STORAGE_KEYS.EDITED_MAP);
+    localStorage.removeItem(SIPD_STORAGE_KEYS.DELETED_IDS);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 function applyLocalOverrides(baseRows: KodeSipdItem[]): KodeSipdItem[] {
   const customItems = getCustomSipdItems();
   const editedMap = getEditedSipdMap();
   const deletedIds = getDeletedSipdIds();
 
-  const mergedBase = baseRows
-    .filter((item) => !deletedIds.has(item.sipd_id))
-    .map((item) => (editedMap[item.sipd_id] ? { ...editedMap[item.sipd_id] } : item));
+  const seenIds = new Set<string>();
+  const result: KodeSipdItem[] = [];
 
-  const validCustom = customItems.filter((item) => !deletedIds.has(item.sipd_id));
-  return [...validCustom, ...mergedBase];
+  for (const item of customItems) {
+    if (!item?.sipd_id || deletedIds.has(item.sipd_id) || seenIds.has(item.sipd_id)) continue;
+    seenIds.add(item.sipd_id);
+    result.push(editedMap[item.sipd_id] ? { ...editedMap[item.sipd_id] } : item);
+  }
+
+  for (const item of baseRows) {
+    if (!item?.sipd_id || deletedIds.has(item.sipd_id) || seenIds.has(item.sipd_id)) continue;
+    seenIds.add(item.sipd_id);
+    result.push(editedMap[item.sipd_id] ? { ...editedMap[item.sipd_id] } : item);
+  }
+
+  return result;
 }
 
 function serializeSipdItemForFirestore(
@@ -335,6 +414,30 @@ async function ensureSipdAuth(): Promise<void> {
   }
 }
 
+async function writeChunkWithRetry(
+  chunkIndex: number,
+  slice: Record<string, string | boolean>[],
+  maxRetries = 2
+): Promise<void> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      await setDoc(doc(db, 'sipd_chunks', `chunk_${chunkIndex}`), {
+        chunkIndex,
+        items: slice,
+        updatedAt: serverTimestamp(),
+      });
+      return;
+    } catch (err) {
+      lastError = err;
+      if (attempt < maxRetries) {
+        await new Promise((resolve) => setTimeout(resolve, 450 * (attempt + 1)));
+      }
+    }
+  }
+  throw lastError;
+}
+
 async function syncSipdMasterToFirestore(
   items: KodeSipdItem[],
   meta: {
@@ -342,127 +445,321 @@ async function syncSipdMasterToFirestore(
     totalRawRows: number;
     uniqueCount: number;
     uploadedAt: string;
-  } | null
-): Promise<boolean> {
-  try {
-    await ensureSipdAuth();
-    const totalChunks = Math.ceil(items.length / SIPD_CHUNK_SIZE);
+  } | null,
+  onProgress?: SipdSyncProgressCallback
+): Promise<{ success: boolean; error?: string; uploadedAt?: string }> {
+  // Jika sudah ada proses push yang berjalan, tunggu selesai dulu agar tidak balapan menimpa chunk
+  if (inFlightPushPromise) {
+    await inFlightPushPromise.catch(() => null);
+  }
 
-    const existingChunksSnap = await getDocs(collection(db, 'sipd_chunks'));
-    const deletions: Promise<void>[] = [];
-    existingChunksSnap.forEach((d) => {
-      const idx = Number(d.id.replace('chunk_', ''));
-      if (Number.isNaN(idx) || idx >= totalChunks) {
-        deletions.push(deleteDoc(doc(db, 'sipd_chunks', d.id)));
+  const runPush = async (): Promise<{
+    success: boolean;
+    error?: string;
+    uploadedAt?: string;
+  }> => {
+    isPushingToCloud = true;
+    try {
+      onProgress?.({
+        phase: 'auth',
+        percent: 5,
+        current: 0,
+        total: Math.max(1, Math.ceil(items.length / SIPD_CHUNK_SIZE)),
+        message: 'Menghubungkan ke Cloud Firestore...',
+      });
+
+      await ensureSipdAuth();
+
+      const totalChunks = Math.ceil(items.length / SIPD_CHUNK_SIZE);
+      const effectiveUploadedAt = meta?.uploadedAt || new Date().toISOString();
+      const effectiveMeta = {
+        fileName: meta?.fileName || 'Master_SIPD_Cloud.csv',
+        totalRawRows: Math.max(meta?.totalRawRows ?? items.length, items.length),
+        uniqueCount: items.length,
+        uploadedAt: effectiveUploadedAt,
+      };
+
+      // 1. Unggah seluruh chunk dalam batch terkontrol (3 chunk paralel + retry) agar 100% terjamin tersimpan
+      let completedChunks = 0;
+      if (totalChunks > 0) {
+        onProgress?.({
+          phase: 'pushing',
+          percent: 12,
+          current: 0,
+          total: totalChunks,
+          message: `Mengunggah paket data SIPD (0 / ${totalChunks})...`,
+        });
+
+        for (let start = 0; start < totalChunks; start += SIPD_BATCH_CONCURRENCY) {
+          const end = Math.min(start + SIPD_BATCH_CONCURRENCY, totalChunks);
+          const batchPromises: Promise<void>[] = [];
+
+          for (let c = start; c < end; c++) {
+            const slice = items
+              .slice(c * SIPD_CHUNK_SIZE, (c + 1) * SIPD_CHUNK_SIZE)
+              .map(serializeSipdItemForFirestore);
+            batchPromises.push(writeChunkWithRetry(c, slice));
+          }
+
+          await Promise.all(batchPromises);
+          completedChunks = end;
+          const pct = 12 + Math.round((completedChunks / totalChunks) * 74);
+          onProgress?.({
+            phase: 'pushing',
+            percent: Math.min(86, pct),
+            current: completedChunks,
+            total: totalChunks,
+            message: `Mengunggah paket data SIPD (${completedChunks} / ${totalChunks})...`,
+          });
+        }
       }
-    });
-    if (deletions.length > 0) {
-      await Promise.allSettled(deletions);
-    }
 
-    const chunkWrites: Promise<void>[] = [];
-    for (let c = 0; c < totalChunks; c++) {
-      const slice = items
-        .slice(c * SIPD_CHUNK_SIZE, (c + 1) * SIPD_CHUNK_SIZE)
-        .map(serializeSipdItemForFirestore);
-      chunkWrites.push(
-        setDoc(doc(db, 'sipd_chunks', `chunk_${c}`), {
-          chunkIndex: c,
-          items: slice,
-          updatedAt: serverTimestamp(),
-        })
-      );
-    }
-    if (chunkWrites.length > 0) {
-      await Promise.allSettled(chunkWrites);
-    }
+      // 2. Hapus sisa chunk lama (jika jumlah chunk menyusut)
+      onProgress?.({
+        phase: 'cleaning',
+        percent: 90,
+        current: completedChunks,
+        total: Math.max(1, totalChunks),
+        message: 'Membersihkan paket lama di Cloud...',
+      });
 
-    await setDoc(doc(db, 'sipd_meta', 'master'), {
-      fileName: meta?.fileName || 'Master_SIPD_Cloud.csv',
-      totalRawRows: meta?.totalRawRows ?? items.length,
-      uniqueCount: items.length,
-      chunkCount: totalChunks,
-      uploadedAt: meta?.uploadedAt || new Date().toISOString(),
-      updatedAt: serverTimestamp(),
-    });
-    return true;
-  } catch (err) {
-    console.warn('Gagal menyinkronkan Kode SIPD ke Cloud Firestore:', err);
-    return false;
+      const existingChunksSnap = await getDocs(collection(db, 'sipd_chunks'));
+      const deletions: Promise<void>[] = [];
+      existingChunksSnap.forEach((d) => {
+        const idx = Number(d.id.replace('chunk_', ''));
+        if (Number.isNaN(idx) || idx >= totalChunks) {
+          deletions.push(deleteDoc(doc(db, 'sipd_chunks', d.id)));
+        }
+      });
+      if (deletions.length > 0) {
+        await Promise.all(deletions);
+      }
+
+      // 3. Perbarui dokumen metadata master HANYA setelah seluruh chunk 100% berhasil ditulis
+      onProgress?.({
+        phase: 'finalizing',
+        percent: 95,
+        current: completedChunks,
+        total: Math.max(1, totalChunks),
+        message: 'Menyimpan versi metadata terbaru ke Cloud...',
+      });
+
+      await setDoc(doc(db, 'sipd_meta', 'master'), {
+        fileName: effectiveMeta.fileName,
+        totalRawRows: effectiveMeta.totalRawRows,
+        uniqueCount: effectiveMeta.uniqueCount,
+        chunkCount: totalChunks,
+        uploadedAt: effectiveMeta.uploadedAt,
+        updatedAt: serverTimestamp(),
+      });
+
+      // Sinkronkan localStorage & bersihkan flag dirty setelah Cloud 100% mengonfirmasi
+      const persistedMaster = saveUploadedMasterItems(items, effectiveMeta);
+      if (persistedMaster) {
+        clearLocalOverlayStores();
+      }
+      setLocalDirtyAt(null);
+      lastPushFinishedAtMs = Date.now();
+
+      onProgress?.({
+        phase: 'done',
+        percent: 100,
+        current: Math.max(1, totalChunks),
+        total: Math.max(1, totalChunks),
+        message: `Sinkronisasi selesai (${items.length.toLocaleString('id-ID')} Kode SIPD tersimpan di Cloud).`,
+      });
+
+      return { success: true, uploadedAt: effectiveMeta.uploadedAt };
+    } catch (err) {
+      const errMessage =
+        err instanceof Error ? err.message : 'Gagal menyinkronkan Kode SIPD ke Cloud Firestore.';
+      console.warn('Gagal menyinkronkan Kode SIPD ke Cloud Firestore:', err);
+      onProgress?.({
+        phase: 'error',
+        percent: 100,
+        current: 0,
+        total: 1,
+        message: 'Gagal mengunggah ke Cloud Firestore. Data tetap aman di perangkat ini.',
+      });
+      return { success: false, error: errMessage };
+    } finally {
+      isPushingToCloud = false;
+    }
+  };
+
+  inFlightPushPromise = runPush();
+  try {
+    return await inFlightPushPromise;
+  } finally {
+    inFlightPushPromise = null;
   }
 }
 
-async function pullSipdMasterFromFirestore(): Promise<KodeSipdItem[] | null> {
+async function pullSipdMasterFromFirestore(
+  onProgress?: SipdSyncProgressCallback,
+  options?: { allowOverwriteLocal?: boolean }
+): Promise<{
+  items: KodeSipdItem[] | null;
+  pulledFromCloud: boolean;
+  upToDate: boolean;
+}> {
+  // Jangan pernah menarik/menimpa data lokal saat proses push sedang berjalan atau masih ada perubahan lokal yang belum terkirim
+  if (isPushingToCloud || getLocalDirtyAt()) {
+    const current = applyLocalOverrides(getUploadedMasterItems() || []);
+    return { items: current, pulledFromCloud: false, upToDate: false };
+  }
+
   try {
+    onProgress?.({
+      phase: 'checking',
+      percent: 15,
+      current: 0,
+      total: 1,
+      message: 'Memeriksa versi terbaru di Cloud Firestore...',
+    });
+
     await ensureSipdAuth();
     const localMeta = getUploadedSipdMeta();
     const localMaster = getUploadedMasterItems();
     const localMerged = applyLocalOverrides(localMaster || []);
+    const localTimeMs = parseIsoMs(localMeta?.uploadedAt);
 
     const metaSnap = await getDoc(doc(db, 'sipd_meta', 'master'));
     if (!metaSnap.exists()) {
-      if (localMerged.length > 0) {
-        await syncSipdMasterToFirestore(localMerged, localMeta);
-        return localMerged;
-      }
-      return null;
+      return { items: localMerged.length > 0 ? localMerged : null, pulledFromCloud: false, upToDate: true };
     }
 
     const metaData = metaSnap.data();
     const chunkCount = Number(metaData.chunkCount) || 0;
     const remoteUploadedAt = String(metaData.uploadedAt || '');
     const remoteUniqueCount = Number(metaData.uniqueCount) || 0;
+    const remoteTimeMs = parseIsoMs(remoteUploadedAt);
 
+    // Jika Cloud kosong / di-reset secara eksplisit lebih baru dari data lokal
     if (chunkCount === 0 || remoteUniqueCount === 0) {
-      if (localMerged.length > 0 && !remoteUploadedAt) {
-        await syncSipdMasterToFirestore(localMerged, localMeta);
-        return localMerged;
+      if (
+        remoteTimeMs > localTimeMs &&
+        remoteUploadedAt &&
+        !getLocalDirtyAt() &&
+        !isPushingToCloud
+      ) {
+        cachedAllCsvRows = [];
+        cachedUniqueCsvRows = [];
+        localStorage.removeItem(SIPD_STORAGE_KEYS.UPLOADED_MASTER);
+        localStorage.setItem(
+          SIPD_STORAGE_KEYS.UPLOADED_META,
+          JSON.stringify({
+            fileName: String(metaData.fileName || ''),
+            totalRawRows: 0,
+            uniqueCount: 0,
+            uploadedAt: remoteUploadedAt,
+          })
+        );
+        clearLocalOverlayStores();
+        onProgress?.({
+          phase: 'done',
+          percent: 100,
+          current: 1,
+          total: 1,
+          message: 'Data Kode SIPD diselaraskan (kosong sesuai Cloud).',
+        });
+        return { items: [], pulledFromCloud: true, upToDate: true };
       }
-      return [];
+      return { items: localMerged, pulledFromCloud: false, upToDate: true };
     }
 
+    // Jika data lokal sudah sama persis dengan versi Cloud (timestamp & jumlah cocok)
     if (
+      !options?.allowOverwriteLocal &&
       localMaster &&
       localMeta &&
       localMeta.uploadedAt === remoteUploadedAt &&
-      localMaster.length === remoteUniqueCount
+      localMerged.length === remoteUniqueCount
     ) {
-      return localMaster;
+      onProgress?.({
+        phase: 'done',
+        percent: 100,
+        current: 1,
+        total: 1,
+        message: 'Data Kode SIPD sudah versi terbaru.',
+      });
+      return { items: localMerged, pulledFromCloud: false, upToDate: true };
     }
+
+    // Lindungi data lokal jika timestamp lokal LEBIH BARU dari Cloud (jangan pernah downgrade!)
+    if (localMerged.length > 0 && localTimeMs > remoteTimeMs) {
+      return { items: localMerged, pulledFromCloud: false, upToDate: false };
+    }
+
+    onProgress?.({
+      phase: 'pulling',
+      percent: 45,
+      current: 0,
+      total: Math.max(1, chunkCount),
+      message: `Mengunduh ${chunkCount} paket data Kode SIPD dari Cloud...`,
+    });
 
     const chunksSnap = await getDocs(collection(db, 'sipd_chunks'));
     if (chunksSnap.empty) {
-      if (localMerged.length > 0) {
-        await syncSipdMasterToFirestore(localMerged, localMeta);
-        return localMerged;
-      }
-      return null;
+      return { items: localMerged.length > 0 ? localMerged : null, pulledFromCloud: false, upToDate: false };
     }
+
+    // Cek ulang lock tepat sebelum menimpa lokal (mencegah race condition saat user baru saja klik Simpan)
+    if (isPushingToCloud || getLocalDirtyAt()) {
+      const latestLocal = applyLocalOverrides(getUploadedMasterItems() || []);
+      return { items: latestLocal, pulledFromCloud: false, upToDate: false };
+    }
+
+    onProgress?.({
+      phase: 'finalizing',
+      percent: 82,
+      current: chunksSnap.size,
+      total: Math.max(1, chunkCount),
+      message: 'Menyusun & menyimpan data Kode SIPD ke perangkat...',
+    });
 
     const sortedChunks = chunksSnap.docs
       .map((d) => d.data() as { chunkIndex?: number; items?: KodeSipdItem[] })
       .sort((a, b) => (Number(a.chunkIndex) || 0) - (Number(b.chunkIndex) || 0));
 
     const combined: KodeSipdItem[] = [];
+    const seenIds = new Set<string>();
     sortedChunks.forEach((ch) => {
       if (Array.isArray(ch.items)) {
-        combined.push(...ch.items);
+        ch.items.forEach((item) => {
+          if (item?.sipd_id && !seenIds.has(item.sipd_id)) {
+            seenIds.add(item.sipd_id);
+            combined.push(item);
+          }
+        });
       }
     });
 
     if (combined.length > 0) {
-      saveUploadedMasterItems(combined, {
+      const persisted = saveUploadedMasterItems(combined, {
         fileName: String(metaData.fileName || 'Kode_SIPD_Firestore.csv'),
         totalRawRows: Number(metaData.totalRawRows) || combined.length,
         uniqueCount: combined.length,
         uploadedAt: remoteUploadedAt || new Date().toISOString(),
       });
+      if (persisted) {
+        clearLocalOverlayStores();
+      }
+      cachedAllCsvRows = combined;
     }
 
-    return combined;
+    onProgress?.({
+      phase: 'done',
+      percent: 100,
+      current: Math.max(1, chunkCount),
+      total: Math.max(1, chunkCount),
+      message: `Berhasil menarik ${combined.length.toLocaleString('id-ID')} Kode SIPD dari Cloud.`,
+    });
+
+    return { items: combined, pulledFromCloud: true, upToDate: true };
   } catch (err) {
     console.warn('Gagal menarik Kode SIPD dari Cloud Firestore:', err);
-    return null;
+    return { items: null, pulledFromCloud: false, upToDate: false };
   }
 }
 
@@ -557,18 +854,27 @@ function parse2DRowsIntoSipdDataset(
 }
 
 export class SipdService {
+  static hasPendingLocalChanges(): boolean {
+    return Boolean(getLocalDirtyAt());
+  }
+
   /**
-   * Memuat data Kode SIPD dari file CSV yang diunggah user atau CSV bawaan Kabupaten Blora
+   * Memuat data Kode SIPD dari penyimpanan lokal terlebih dahulu, lalu memeriksa pembaruan dari Cloud secara aman
+   * tanpa pernah menimpa perubahan lokal yang belum tersinkronkan.
    */
-  static async loadSipdDataset(): Promise<{
+  static async loadSipdDataset(options?: { skipBackgroundPull?: boolean }): Promise<{
     uniqueRows: KodeSipdItem[];
     allRows: KodeSipdItem[];
   }> {
     const uploadedMaster = getUploadedMasterItems();
-    if (uploadedMaster) {
-      // Periksa pembaruan terbaru di Firestore di latar belakang
-      void pullSipdMasterFromFirestore();
-      const merged = applyLocalOverrides(uploadedMaster);
+    const hasLocalCustom = getCustomSipdItems().length > 0;
+
+    if (uploadedMaster || hasLocalCustom) {
+      // Hanya periksa pembaruan Cloud jika tidak sedang push dan tidak ada perubahan lokal yang tertunda
+      if (!options?.skipBackgroundPull && !isPushingToCloud && !getLocalDirtyAt()) {
+        void pullSipdMasterFromFirestore();
+      }
+      const merged = applyLocalOverrides(uploadedMaster || []);
       return {
         uniqueRows: merged,
         allRows: cachedAllCsvRows ? applyLocalOverrides(cachedAllCsvRows) : merged,
@@ -576,9 +882,9 @@ export class SipdService {
     }
 
     // Tarik dari Cloud Firestore apabila localStorage di perangkat/Vercel masih kosong
-    const remoteMaster = await pullSipdMasterFromFirestore();
-    if (remoteMaster && remoteMaster.length > 0) {
-      const merged = applyLocalOverrides(remoteMaster);
+    const remoteRes = await pullSipdMasterFromFirestore();
+    if (remoteRes.items && remoteRes.items.length > 0) {
+      const merged = applyLocalOverrides(remoteRes.items);
       return {
         uniqueRows: merged,
         allRows: merged,
@@ -639,11 +945,12 @@ export class SipdService {
   }
 
   /**
-   * Tambah atau Edit item Kode SIPD
+   * Tambah atau Edit item Kode SIPD lalu langsung unggah ke Cloud Firestore dengan timestamp versi baru
    */
-  static saveSipdItem(
-    item: Omit<KodeSipdItem, 'sipd_id'> & { sipd_id?: string | null }
-  ): KodeSipdItem {
+  static async saveSipdItem(
+    item: Omit<KodeSipdItem, 'sipd_id'> & { sipd_id?: string | null },
+    onProgress?: SipdSyncProgressCallback
+  ): Promise<{ item: KodeSipdItem; cloudSynced: boolean; error?: string }> {
     const cleanItem: KodeSipdItem = {
       sipd_id:
         item.sipd_id ||
@@ -675,57 +982,116 @@ export class SipdService {
       is_custom: true,
     };
 
-    const customList = getCustomSipdItems();
-    const existingCustomIdx = customList.findIndex(
-      (c) => c.sipd_id === cleanItem.sipd_id
-    );
+    const currentBase = applyLocalOverrides(getUploadedMasterItems() || []);
+    const existingIdx = currentBase.findIndex((r) => r.sipd_id === cleanItem.sipd_id);
+    const updatedMerged =
+      existingIdx >= 0
+        ? currentBase.map((r, idx) => (idx === existingIdx ? cleanItem : r))
+        : [cleanItem, ...currentBase];
 
-    if (existingCustomIdx >= 0) {
-      customList[existingCustomIdx] = cleanItem;
-      saveCustomSipdItems(customList);
-    } else if (item.sipd_id && !item.sipd_id.startsWith('sipd-custom-')) {
-      const editedMap = getEditedSipdMap();
-      editedMap[item.sipd_id] = cleanItem;
-      saveEditedSipdMap(editedMap);
+    const nowIso = new Date().toISOString();
+    const prevMeta = getUploadedSipdMeta();
+    const nextMeta = {
+      fileName: prevMeta?.fileName || 'Master_SIPD_Cloud.csv',
+      totalRawRows: Math.max(prevMeta?.totalRawRows || 0, updatedMerged.length),
+      uniqueCount: updatedMerged.length,
+      uploadedAt: nowIso,
+    };
+
+    // Tandai dirty terlebih dahulu agar listener/pull tidak pernah menimpa perubahan baru ini
+    setLocalDirtyAt(nowIso);
+
+    const persistedMaster = saveUploadedMasterItems(updatedMerged, nextMeta);
+    if (persistedMaster) {
+      clearLocalOverlayStores();
     } else {
-      saveCustomSipdItems([cleanItem, ...customList]);
+      // Fallback jika kuota localStorage penuh: simpan di overlay store
+      const customList = getCustomSipdItems();
+      const customIdx = customList.findIndex((c) => c.sipd_id === cleanItem.sipd_id);
+      if (customIdx >= 0) {
+        customList[customIdx] = cleanItem;
+        saveCustomSipdItems(customList);
+      } else if (existingIdx >= 0) {
+        const editedMap = getEditedSipdMap();
+        editedMap[cleanItem.sipd_id] = cleanItem;
+        saveEditedSipdMap(editedMap);
+      } else {
+        saveCustomSipdItems([cleanItem, ...customList]);
+      }
     }
+    cachedAllCsvRows = updatedMerged;
 
-    const currentMerged = applyLocalOverrides(getUploadedMasterItems() || []);
-    void syncSipdMasterToFirestore(currentMerged, getUploadedSipdMeta());
+    const pushRes = await syncSipdMasterToFirestore(updatedMerged, nextMeta, onProgress);
 
-    return cleanItem;
+    return {
+      item: cleanItem,
+      cloudSynced: pushRes.success,
+      error: pushRes.error,
+    };
   }
 
   /**
-   * Hapus item Kode SIPD
+   * Hapus item Kode SIPD lalu sinkronkan ke Cloud Firestore dengan timestamp versi baru
    */
-  static deleteSipdItem(sipdId: string): void {
-    const customList = getCustomSipdItems();
-    const filteredCustom = customList.filter((c) => c.sipd_id !== sipdId);
-    if (filteredCustom.length !== customList.length) {
-      saveCustomSipdItems(filteredCustom);
-    }
-    const deletedIds = getDeletedSipdIds();
-    deletedIds.add(sipdId);
-    saveDeletedSipdIds(deletedIds);
+  static async deleteSipdItem(
+    sipdId: string,
+    onProgress?: SipdSyncProgressCallback
+  ): Promise<{ cloudSynced: boolean; error?: string }> {
+    const currentBase = applyLocalOverrides(getUploadedMasterItems() || []);
+    const updatedMerged = currentBase.filter((r) => r.sipd_id !== sipdId);
 
-    const currentMerged = applyLocalOverrides(getUploadedMasterItems() || []);
-    void syncSipdMasterToFirestore(currentMerged, getUploadedSipdMeta());
+    const nowIso = new Date().toISOString();
+    const prevMeta = getUploadedSipdMeta();
+    const nextMeta = {
+      fileName: prevMeta?.fileName || 'Master_SIPD_Cloud.csv',
+      totalRawRows: updatedMerged.length,
+      uniqueCount: updatedMerged.length,
+      uploadedAt: nowIso,
+    };
+
+    setLocalDirtyAt(nowIso);
+
+    const persistedMaster = saveUploadedMasterItems(updatedMerged, nextMeta);
+    if (persistedMaster) {
+      clearLocalOverlayStores();
+    } else {
+      const customList = getCustomSipdItems().filter((c) => c.sipd_id !== sipdId);
+      saveCustomSipdItems(customList);
+      const deletedIds = getDeletedSipdIds();
+      deletedIds.add(sipdId);
+      saveDeletedSipdIds(deletedIds);
+    }
+    cachedAllCsvRows = updatedMerged;
+
+    const pushRes = await syncSipdMasterToFirestore(updatedMerged, nextMeta, onProgress);
+    return { cloudSynced: pushRes.success, error: pushRes.error };
   }
 
   /**
-   * Reset seluruh perubahan kustom ke data 0
+   * Reset seluruh perubahan kustom ke data 0 dan sinkronkan ke Cloud Firestore
    */
-  static resetCustomChanges(): void {
+  static async resetCustomChanges(
+    onProgress?: SipdSyncProgressCallback
+  ): Promise<{ cloudSynced: boolean; error?: string }> {
+    const nowIso = new Date().toISOString();
+    setLocalDirtyAt(nowIso);
     localStorage.removeItem(SIPD_STORAGE_KEYS.UPLOADED_MASTER);
     localStorage.removeItem(SIPD_STORAGE_KEYS.UPLOADED_META);
-    localStorage.removeItem(SIPD_STORAGE_KEYS.CUSTOM_ITEMS);
-    localStorage.removeItem(SIPD_STORAGE_KEYS.EDITED_MAP);
-    localStorage.removeItem(SIPD_STORAGE_KEYS.DELETED_IDS);
-    cachedAllCsvRows = null;
-    cachedUniqueCsvRows = null;
-    void syncSipdMasterToFirestore([], null);
+    clearLocalOverlayStores();
+    cachedAllCsvRows = [];
+    cachedUniqueCsvRows = [];
+
+    const pushRes = await syncSipdMasterToFirestore(
+      [],
+      {
+        fileName: 'Master_SIPD_Kosong.csv',
+        totalRawRows: 0,
+        uniqueCount: 0,
+        uploadedAt: nowIso,
+      },
+      onProgress
+    );
+    return { cloudSynced: pushRes.success, error: pushRes.error };
   }
 
   /**
@@ -734,8 +1100,23 @@ export class SipdService {
    */
   static async importFromFile(
     file: File,
-    mode: 'replace' | 'append' = 'replace'
-  ): Promise<{ importedCount: number; totalRawRows: number; instansiCount: number }> {
+    mode: 'replace' | 'append' = 'replace',
+    onProgress?: SipdSyncProgressCallback
+  ): Promise<{
+    importedCount: number;
+    totalRawRows: number;
+    instansiCount: number;
+    cloudSynced: boolean;
+    error?: string;
+  }> {
+    onProgress?.({
+      phase: 'checking',
+      percent: 4,
+      current: 0,
+      total: 1,
+      message: `Membaca file "${file.name}"...`,
+    });
+
     const fileName = file.name.toLowerCase();
     let rows2D: string[][] = [];
 
@@ -764,7 +1145,12 @@ export class SipdService {
     }
 
     if (rows2D.length <= 1) {
-      return { importedCount: 0, totalRawRows: 0, instansiCount: 0 };
+      return {
+        importedCount: 0,
+        totalRawRows: 0,
+        instansiCount: 0,
+        cloudSynced: false,
+      };
     }
 
     const { allParsed, uniqueParsed } = parse2DRowsIntoSipdDataset(
@@ -773,102 +1159,248 @@ export class SipdService {
     );
 
     if (uniqueParsed.length === 0) {
-      return { importedCount: 0, totalRawRows: 0, instansiCount: 0 };
+      return {
+        importedCount: 0,
+        totalRawRows: 0,
+        instansiCount: 0,
+        cloudSynced: false,
+      };
     }
 
     const unitSet = new Set(
       uniqueParsed.map((r) => canonicalizeInstansiName(r.nama_sub_unit || r.nama_skpd))
     );
 
+    const nowIso = new Date().toISOString();
+    setLocalDirtyAt(nowIso);
+
+    let pushRes: { success: boolean; error?: string };
+
     if (mode === 'replace') {
       cachedAllCsvRows = allParsed;
       cachedUniqueCsvRows = uniqueParsed;
-      localStorage.removeItem(SIPD_STORAGE_KEYS.CUSTOM_ITEMS);
-      localStorage.removeItem(SIPD_STORAGE_KEYS.EDITED_MAP);
-      localStorage.removeItem(SIPD_STORAGE_KEYS.DELETED_IDS);
+      clearLocalOverlayStores();
       const newMeta = {
         fileName: file.name,
         totalRawRows: allParsed.length,
         uniqueCount: uniqueParsed.length,
-        uploadedAt: new Date().toISOString(),
+        uploadedAt: nowIso,
       };
       saveUploadedMasterItems(uniqueParsed, newMeta);
-      await syncSipdMasterToFirestore(uniqueParsed, newMeta);
+      pushRes = await syncSipdMasterToFirestore(uniqueParsed, newMeta, onProgress);
     } else {
-      const customList = getCustomSipdItems();
-      const markedCustom = uniqueParsed.map((item) => ({ ...item, is_custom: true }));
-      saveCustomSipdItems([...markedCustom, ...customList]);
       const currentMerged = applyLocalOverrides(getUploadedMasterItems() || []);
-      await syncSipdMasterToFirestore(currentMerged, getUploadedSipdMeta());
+      const markedCustom = uniqueParsed.map((item) => ({ ...item, is_custom: true }));
+      const combined = [...markedCustom, ...currentMerged];
+      const prevMeta = getUploadedSipdMeta();
+      const nextMeta = {
+        fileName: prevMeta?.fileName || file.name,
+        totalRawRows: Math.max((prevMeta?.totalRawRows || 0) + allParsed.length, combined.length),
+        uniqueCount: combined.length,
+        uploadedAt: nowIso,
+      };
+      const persisted = saveUploadedMasterItems(combined, nextMeta);
+      if (persisted) {
+        clearLocalOverlayStores();
+      } else {
+        saveCustomSipdItems([...markedCustom, ...getCustomSipdItems()]);
+      }
+      cachedAllCsvRows = combined;
+      pushRes = await syncSipdMasterToFirestore(combined, nextMeta, onProgress);
     }
 
     return {
       importedCount: uniqueParsed.length,
       totalRawRows: allParsed.length,
       instansiCount: unitSet.size,
+      cloudSynced: pushRes.success,
+      error: pushRes.error,
     };
   }
 
   /**
-   * Sinkronisasi eksplisit 2 arah Kode SIPD dengan Cloud Firestore (Push bila lokal ada data, Pull bila lokal kosong / Cloud lebih baru)
+   * Tarik data terbaru dari Cloud Firestore saja (READ-ONLY — tidak pernah menimpa Cloud dengan cache lama browser lain).
+   * Digunakan oleh DatabaseService.pullAllFromFirestore() saat login/startup.
    */
-  static async syncWithCloud(): Promise<{
+  static async pullFromCloudOnly(onProgress?: SipdSyncProgressCallback): Promise<boolean> {
+    if (isPushingToCloud || getLocalDirtyAt()) {
+      return true;
+    }
+    const res = await pullSipdMasterFromFirestore(onProgress);
+    return res.items !== null;
+  }
+
+  /**
+   * Sinkronisasi eksplisit 2 arah Kode SIPD dengan Cloud Firestore berbasis versi timestamp & dirty-flag.
+   * Tidak pernah menimpa data Cloud yang lebih baru menggunakan cache lama!
+   */
+  static async syncWithCloud(
+    onProgress?: SipdSyncProgressCallback,
+    options?: { forcePushIfAdmin?: boolean }
+  ): Promise<{
     success: boolean;
-    direction: 'pushed' | 'pulled' | 'empty';
+    direction: 'pushed' | 'pulled' | 'up_to_date' | 'empty';
     count: number;
+    error?: string;
   }> {
     try {
+      onProgress?.({
+        phase: 'auth',
+        percent: 5,
+        current: 0,
+        total: 1,
+        message: 'Menghubungkan ke Cloud Firestore...',
+      });
+
       const localMaster = getUploadedMasterItems();
       const localMerged = applyLocalOverrides(localMaster || []);
       const localMeta = getUploadedSipdMeta();
+      const dirtyAt = getLocalDirtyAt();
+      const localTimeMs = Math.max(parseIsoMs(localMeta?.uploadedAt), parseIsoMs(dirtyAt));
 
       await ensureSipdAuth();
-      const metaSnap = await getDoc(doc(db, 'sipd_meta', 'master'));
 
-      if (localMerged.length > 0) {
-        const remoteUniqueCount = metaSnap.exists()
-          ? Number(metaSnap.data().uniqueCount) || 0
-          : 0;
-        if (!metaSnap.exists() || remoteUniqueCount !== localMerged.length) {
-          const ok = await syncSipdMasterToFirestore(localMerged, localMeta);
+      onProgress?.({
+        phase: 'checking',
+        percent: 12,
+        current: 0,
+        total: 1,
+        message: 'Membandingkan versi data lokal & Cloud Firestore...',
+      });
+
+      const metaSnap = await getDoc(doc(db, 'sipd_meta', 'master'));
+      const remoteExists = metaSnap.exists();
+      const remoteData = remoteExists ? metaSnap.data() : null;
+      const remoteUniqueCount = remoteData ? Number(remoteData.uniqueCount) || 0 : 0;
+      const remoteChunkCount = remoteData ? Number(remoteData.chunkCount) || 0 : 0;
+      const remoteUploadedAt = remoteData ? String(remoteData.uploadedAt || '') : '';
+      const remoteTimeMs = parseIsoMs(remoteUploadedAt);
+
+      const hasLegacyOverlays =
+        getCustomSipdItems().length > 0 ||
+        Object.keys(getEditedSipdMap()).length > 0 ||
+        getDeletedSipdIds().size > 0;
+
+      // 1. Jika ada perubahan lokal yang tertunda (dirty / overlay), ATAU lokal lebih baru dari Cloud, ATAU Cloud belum punya data
+      const shouldPushLocal =
+        Boolean(dirtyAt) ||
+        hasLegacyOverlays ||
+        (!remoteExists && localMerged.length > 0) ||
+        (localMerged.length > 0 && localTimeMs > remoteTimeMs) ||
+        (localMerged.length > 0 && remoteUniqueCount === 0 && !remoteUploadedAt);
+
+      if (shouldPushLocal) {
+        const pushUploadedAt =
+          hasLegacyOverlays && !dirtyAt
+            ? new Date().toISOString()
+            : dirtyAt || localMeta?.uploadedAt || new Date().toISOString();
+        const pushMeta = {
+          fileName: localMeta?.fileName || 'Master_SIPD_Cloud.csv',
+          totalRawRows: Math.max(localMeta?.totalRawRows || 0, localMerged.length),
+          uniqueCount: localMerged.length,
+          uploadedAt: pushUploadedAt,
+        };
+        const pushRes = await syncSipdMasterToFirestore(localMerged, pushMeta, onProgress);
+        return {
+          success: pushRes.success,
+          direction: 'pushed',
+          count: localMerged.length,
+          error: pushRes.error,
+        };
+      }
+
+      // 2. Jika Cloud lebih baru daripada lokal, atau lokal masih kosong sedangkan Cloud punya data -> TARIK dari Cloud
+      if (
+        remoteExists &&
+        remoteUniqueCount > 0 &&
+        (localMerged.length === 0 || remoteTimeMs > localTimeMs)
+      ) {
+        const pulled = await pullSipdMasterFromFirestore(onProgress, {
+          allowOverwriteLocal: true,
+        });
+        if (pulled.items && pulled.items.length > 0) {
           return {
-            success: ok,
-            direction: 'pushed',
-            count: localMerged.length,
+            success: true,
+            direction: 'pulled',
+            count: pulled.items.length,
           };
         }
+      }
+
+      // 3. Jika versi lokal & Cloud sama: verifikasi keutuhan chunk di Cloud (jika ada chunk kurang/korup, unggah ulang)
+      if (localMerged.length > 0 && remoteExists) {
+        const chunksSnap = await getDocs(collection(db, 'sipd_chunks'));
+        const expectedChunks = Math.ceil(localMerged.length / SIPD_CHUNK_SIZE);
+        const cloudCorrupted =
+          chunksSnap.size < Math.max(1, remoteChunkCount) ||
+          (options?.forcePushIfAdmin && chunksSnap.size !== expectedChunks);
+
+        if (cloudCorrupted) {
+          const repairMeta = {
+            fileName: localMeta?.fileName || 'Master_SIPD_Cloud.csv',
+            totalRawRows: Math.max(localMeta?.totalRawRows || 0, localMerged.length),
+            uniqueCount: localMerged.length,
+            uploadedAt: new Date().toISOString(),
+          };
+          const pushRes = await syncSipdMasterToFirestore(localMerged, repairMeta, onProgress);
+          return {
+            success: pushRes.success,
+            direction: 'pushed',
+            count: localMerged.length,
+            error: pushRes.error,
+          };
+        }
+
+        onProgress?.({
+          phase: 'done',
+          percent: 100,
+          current: 1,
+          total: 1,
+          message: `Data sudah sinkron dengan Cloud (${localMerged.length.toLocaleString('id-ID')} Kode SIPD).`,
+        });
+
         return {
           success: true,
-          direction: 'pushed',
+          direction: 'up_to_date',
           count: localMerged.length,
         };
       }
 
-      const pulled = await pullSipdMasterFromFirestore();
-      if (pulled && pulled.length > 0) {
-        return {
-          success: true,
-          direction: 'pulled',
-          count: pulled.length,
-        };
-      }
+      onProgress?.({
+        phase: 'done',
+        percent: 100,
+        current: 1,
+        total: 1,
+        message: 'Sinkronisasi selesai (belum ada data Kode SIPD).',
+      });
 
       return {
         success: true,
         direction: 'empty',
         count: 0,
       };
-    } catch {
+    } catch (err) {
+      const errMessage =
+        err instanceof Error ? err.message : 'Gagal menyinkronkan Kode SIPD dengan Cloud Firestore.';
+      onProgress?.({
+        phase: 'error',
+        percent: 100,
+        current: 0,
+        total: 1,
+        message: 'Sinkronisasi gagal. Periksa koneksi internet Anda.',
+      });
       return {
         success: false,
         direction: 'empty',
         count: 0,
+        error: errMessage,
       };
     }
   }
 
   /**
-   * Berlangganan perubahan real-time Kode SIPD di Cloud Firestore
+   * Berlangganan perubahan real-time Kode SIPD di Cloud Firestore secara aman
+   * (hanya menarik data bila Cloud benar-benar lebih baru dan tidak ada proses push / dirty lokal)
    */
   static subscribeToSipdCloud(onChanged: () => void): () => void {
     let isDisposed = false;
@@ -879,32 +1411,56 @@ export class SipdService {
       unsub = onSnapshot(
         doc(db, 'sipd_meta', 'master'),
         (snap) => {
+          // Abaikan snapshot saat browser ini sedang push atau memiliki perubahan lokal tertunda
+          if (isPushingToCloud || getLocalDirtyAt()) return;
+          // Beri jeda 2.5 detik setelah push selesai agar gema snapshot dari push sendiri tidak memicu re-pull
+          if (Date.now() - lastPushFinishedAtMs < 2500) return;
+
           if (snap.exists()) {
             const data = snap.data();
             const remoteUploadedAt = String(data.uploadedAt || '');
             const remoteCount = Number(data.uniqueCount) || 0;
+            const remoteTimeMs = parseIsoMs(remoteUploadedAt);
             const localMeta = getUploadedSipdMeta();
             const localMaster = getUploadedMasterItems();
+            const localMerged = applyLocalOverrides(localMaster || []);
+            const localTimeMs = parseIsoMs(localMeta?.uploadedAt);
+
+            // Jika Cloud di-reset (0) dan timestamp-nya lebih baru dari lokal
             if (
               remoteCount === 0 &&
-              localMaster &&
-              localMaster.length > 0 &&
-              remoteUploadedAt
+              localMerged.length > 0 &&
+              remoteUploadedAt &&
+              remoteTimeMs > localTimeMs
             ) {
+              cachedAllCsvRows = [];
+              cachedUniqueCsvRows = [];
               localStorage.removeItem(SIPD_STORAGE_KEYS.UPLOADED_MASTER);
-              localStorage.removeItem(SIPD_STORAGE_KEYS.UPLOADED_META);
-              localStorage.removeItem(SIPD_STORAGE_KEYS.CUSTOM_ITEMS);
+              localStorage.setItem(
+                SIPD_STORAGE_KEYS.UPLOADED_META,
+                JSON.stringify({
+                  fileName: String(data.fileName || ''),
+                  totalRawRows: 0,
+                  uniqueCount: 0,
+                  uploadedAt: remoteUploadedAt,
+                })
+              );
+              clearLocalOverlayStores();
               onChanged();
               return;
             }
-            if (
-              !localMaster ||
-              !localMeta ||
-              localMeta.uploadedAt !== remoteUploadedAt ||
-              localMaster.length !== remoteCount
-            ) {
-              void pullSipdMasterFromFirestore().then(() => {
-                onChanged();
+
+            // Tarik hanya bila lokal kosong sementara Cloud berisi data, ATAU Cloud secara ketat lebih baru
+            const cloudIsStrictlyNewer = remoteTimeMs > localTimeMs;
+            const localEmptyAndCloudHasData = localMerged.length === 0 && remoteCount > 0;
+
+            if (localEmptyAndCloudHasData || cloudIsStrictlyNewer) {
+              void pullSipdMasterFromFirestore(undefined, {
+                allowOverwriteLocal: true,
+              }).then((res) => {
+                if (res.pulledFromCloud && !isDisposed) {
+                  onChanged();
+                }
               });
             }
           }

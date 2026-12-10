@@ -19,6 +19,8 @@ import {
   Sparkles,
   MapPin,
   Building2,
+  ArrowUpDown,
+  Clock,
 } from 'lucide-react';
 import {
   AuditLog,
@@ -79,9 +81,14 @@ interface RowHistoryAnalysis {
   isKarakteristikChangedInSem2: boolean;
   hasSem2ActivityOrRealisasi: boolean;
   changeBadges: string[];
+  latestActivityIso: string;
+  latestActivityMs: number;
 }
 
-function analyzeRowHistory(row: EnrichedMatrixRow): RowHistoryAnalysis {
+function analyzeRowHistory(
+  row: EnrichedMatrixRow,
+  latestAuditLogIso?: string
+): RowHistoryAnalysis {
   const paguMurni = Number(row.alokasi_anggaran) || 0;
   const paguPerubahan = Number(row.alokasi_anggaran_perubahan) || 0;
   const hasAnggaranPerubahan = paguPerubahan > 0;
@@ -180,6 +187,31 @@ function analyzeRowHistory(row: EnrichedMatrixRow): RowHistoryAnalysis {
     realisasiSem2 > 0 ||
     row.sem2?.status_verifikasi !== 'Belum Diisi';
 
+  const dateCandidates: string[] = [];
+  if (latestAuditLogIso) dateCandidates.push(latestAuditLogIso);
+  if (row.sem2?.submitted_at) dateCandidates.push(row.sem2.submitted_at);
+  if (row.sem2?.verified_at) dateCandidates.push(row.sem2.verified_at);
+  if (row.sem2?.status_verifikasi !== 'Belum Diisi' && row.sem2?.updated_at) {
+    dateCandidates.push(row.sem2.updated_at);
+  }
+  if (row.sem1?.submitted_at) dateCandidates.push(row.sem1.submitted_at);
+  if (row.sem1?.verified_at) dateCandidates.push(row.sem1.verified_at);
+  if (row.sem1?.status_verifikasi !== 'Belum Diisi' && row.sem1?.updated_at) {
+    dateCandidates.push(row.sem1.updated_at);
+  }
+  if (row.updated_at) dateCandidates.push(row.updated_at);
+  if (row.created_at) dateCandidates.push(row.created_at);
+
+  let latestActivityIso = '';
+  let latestActivityMs = 0;
+  for (const iso of dateCandidates) {
+    const ms = Date.parse(iso);
+    if (!Number.isNaN(ms) && ms > latestActivityMs) {
+      latestActivityMs = ms;
+      latestActivityIso = iso;
+    }
+  }
+
   return {
     row,
     hasAnggaranPerubahan,
@@ -207,6 +239,8 @@ function analyzeRowHistory(row: EnrichedMatrixRow): RowHistoryAnalysis {
     isKarakteristikChangedInSem2,
     hasSem2ActivityOrRealisasi,
     changeBadges,
+    latestActivityIso,
+    latestActivityMs,
   };
 }
 
@@ -232,14 +266,32 @@ export const SystemGovernanceView: React.FC<SystemGovernanceViewProps> = ({
   );
   const [riwayatOpdFilter, setRiwayatOpdFilter] = useState<string>('ALL');
   const [riwayatSearch, setRiwayatSearch] = useState('');
+  const [riwayatSortBy, setRiwayatSortBy] = useState<
+    'date_desc' | 'date_asc' | 'kode_asc' | 'kode_desc' | 'sisa_desc' | 'sisa_asc'
+  >('date_desc');
+  const [logSortOrder, setLogSortOrder] = useState<'desc' | 'asc'>('desc');
   const [selectedMatrixId, setSelectedMatrixId] = useState<string | null>(null);
 
+  const latestAuditByMatrixId = useMemo(() => {
+    const map = new Map<string, { iso: string; ms: number }>();
+    for (const log of auditLogs) {
+      if (!log.matrix_id || !log.created_at) continue;
+      const ms = Date.parse(log.created_at);
+      if (Number.isNaN(ms)) continue;
+      const prev = map.get(log.matrix_id);
+      if (!prev || ms > prev.ms) {
+        map.set(log.matrix_id, { iso: log.created_at, ms });
+      }
+    }
+    return map;
+  }, [auditLogs]);
+
   const analyzedRows = useMemo(() => {
-    return rows.map((r) => analyzeRowHistory(r));
-  }, [rows]);
+    return rows.map((r) => analyzeRowHistory(r, latestAuditByMatrixId.get(r.matrix_id)?.iso));
+  }, [rows, latestAuditByMatrixId]);
 
   const filteredAnalyzedRows = useMemo(() => {
-    return analyzedRows.filter((item) => {
+    const filtered = analyzedRows.filter((item) => {
       if (userRole === 'ADMIN' && riwayatOpdFilter !== 'ALL') {
         if (item.row.opd_id !== riwayatOpdFilter) return false;
       }
@@ -263,7 +315,40 @@ export const SystemGovernanceView: React.FC<SystemGovernanceViewProps> = ({
       }
       return true;
     });
-  }, [analyzedRows, userRole, riwayatOpdFilter, riwayatFilterMode, riwayatSearch]);
+
+    return [...filtered].sort((a, b) => {
+      const compareKode = (a.row.kode || '').localeCompare(b.row.kode || '', 'id', {
+        numeric: true,
+      });
+      switch (riwayatSortBy) {
+        case 'date_desc': {
+          const diff = b.latestActivityMs - a.latestActivityMs;
+          return diff !== 0 ? diff : compareKode;
+        }
+        case 'date_asc': {
+          const diff = a.latestActivityMs - b.latestActivityMs;
+          return diff !== 0 ? diff : compareKode;
+        }
+        case 'kode_asc':
+          return compareKode;
+        case 'kode_desc':
+          return -compareKode;
+        case 'sisa_desc':
+          return b.sisaPagu - a.sisaPagu || compareKode;
+        case 'sisa_asc':
+          return a.sisaPagu - b.sisaPagu || compareKode;
+        default:
+          return b.latestActivityMs - a.latestActivityMs || compareKode;
+      }
+    });
+  }, [
+    analyzedRows,
+    userRole,
+    riwayatOpdFilter,
+    riwayatFilterMode,
+    riwayatSearch,
+    riwayatSortBy,
+  ]);
 
   const selectedAnalysis = useMemo(() => {
     if (!selectedMatrixId) return null;
@@ -615,6 +700,34 @@ export const SystemGovernanceView: React.FC<SystemGovernanceViewProps> = ({
               <option value="CHANGED_SEM2">Ada Perubahan di Semester 2</option>
               <option value="SEM2_INPUT">Sudah Diisi pada Semester 2</option>
             </select>
+
+            {/* Fungsi Sort By Date (Tersedia untuk semua akun: Admin & Instansi) */}
+            <div className="relative">
+              <ArrowUpDown className="w-3.5 h-3.5 text-[#059669] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <select
+                value={riwayatSortBy}
+                onChange={(e) =>
+                  setRiwayatSortBy(
+                    e.target.value as
+                      | 'date_desc'
+                      | 'date_asc'
+                      | 'kode_asc'
+                      | 'kode_desc'
+                      | 'sisa_desc'
+                      | 'sisa_asc'
+                  )
+                }
+                aria-label="Sort By Riwayat"
+                className="pl-8 pr-3 py-2 text-xs font-semibold text-slate-800 bg-[#F4F9F7] border border-emerald-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#059669] cursor-pointer"
+              >
+                <option value="date_desc">Sort By: Tanggal (Terbaru)</option>
+                <option value="date_asc">Sort By: Tanggal (Terlama)</option>
+                <option value="kode_asc">Sort By: Kode Rekening (Terkecil)</option>
+                <option value="kode_desc">Sort By: Kode Rekening (Terbesar)</option>
+                <option value="sisa_desc">Sort By: Sisa Pagu (Tertinggi)</option>
+                <option value="sisa_asc">Sort By: Sisa Pagu (Terendah)</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -774,6 +887,15 @@ export const SystemGovernanceView: React.FC<SystemGovernanceViewProps> = ({
                               <span className="font-semibold text-slate-600">Kegiatan:</span>{' '}
                               {row.kegiatan || '-'}
                             </p>
+                            {item.latestActivityIso && (
+                              <p
+                                className="inline-flex items-center gap-1 text-[10.5px] font-medium text-slate-400 pt-0.5"
+                                title="Waktu pengisian / pembaruan terakhir"
+                              >
+                                <Clock className="w-3 h-3 text-[#059669]/80 shrink-0" />
+                                <span>{formatDateTimeID(item.latestActivityIso)}</span>
+                              </p>
+                            )}
                           </div>
                         </td>
 
@@ -1545,18 +1667,38 @@ export const SystemGovernanceView: React.FC<SystemGovernanceViewProps> = ({
 
                   {/* 5. LOG KRONOLOGIS AKTIVITAS SUB KEGIATAN INI */}
                   {(() => {
-                    const rowLogs = auditLogs.filter(
-                      (l) => l.matrix_id === selectedAnalysis.row.matrix_id
-                    );
+                    const rowLogs = auditLogs
+                      .filter((l) => l.matrix_id === selectedAnalysis.row.matrix_id)
+                      .sort((a, b) => {
+                        const timeA = Date.parse(a.created_at) || 0;
+                        const timeB = Date.parse(b.created_at) || 0;
+                        return logSortOrder === 'desc' ? timeB - timeA : timeA - timeB;
+                      });
                     return (
                       <div className="space-y-3 pt-2 border-t border-slate-200/80">
-                        <h3 className="text-xs sm:text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                          <History className="w-4 h-4 text-[#059669]" />
-                          <span>
-                            5. Jejak Waktu & Aktivitas Perubahan Sub Kegiatan ({rowLogs.length}{' '}
-                            Catatan)
-                          </span>
-                        </h3>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h3 className="text-xs sm:text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                            <History className="w-4 h-4 text-[#059669]" />
+                            <span>
+                              5. Jejak Waktu & Aktivitas Perubahan Sub Kegiatan ({rowLogs.length}{' '}
+                              Catatan)
+                            </span>
+                          </h3>
+                          {rowLogs.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setLogSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))
+                              }
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F4F9F7] border border-emerald-200 text-[11px] font-semibold text-slate-700 hover:bg-emerald-50 transition-colors cursor-pointer"
+                            >
+                              <ArrowUpDown className="w-3 h-3 text-[#059669]" />
+                              <span>
+                                Tanggal: {logSortOrder === 'desc' ? 'Terbaru' : 'Terlama'}
+                              </span>
+                            </button>
+                          )}
+                        </div>
 
                         {rowLogs.length === 0 ? (
                           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">

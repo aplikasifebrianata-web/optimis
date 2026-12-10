@@ -21,9 +21,15 @@ import {
   ChevronRight,
   Eye,
   X,
+  Cloud,
+  AlertCircle,
 } from 'lucide-react';
 import { KodeSipdItem, OPD, UserRole } from '../types/oppkpke';
-import { SipdService, getUploadedSipdMeta } from '../services/sipdService';
+import {
+  SipdService,
+  SipdSyncProgress,
+  getUploadedSipdMeta,
+} from '../services/sipdService';
 import { formatNumber } from '../utils/formatters';
 
 interface KodeSipdViewProps {
@@ -97,14 +103,39 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [isSyncingSipdCloud, setIsSyncingSipdCloud] = useState(false);
+  const [syncProgress, setSyncProgress] = useState<SipdSyncProgress | null>(null);
+  const [hasPendingCloudSync, setHasPendingCloudSync] = useState<boolean>(() =>
+    SipdService.hasPendingLocalChanges()
+  );
+  const syncHideTimerRef = useRef<number | null>(null);
 
-  const reloadData = async () => {
+  const handleSyncProgress = (progress: SipdSyncProgress) => {
+    if (syncHideTimerRef.current) {
+      window.clearTimeout(syncHideTimerRef.current);
+      syncHideTimerRef.current = null;
+    }
+    setSyncProgress(progress);
+  };
+
+  const finishSyncProgressDisplay = (delayMs = 2600) => {
+    setHasPendingCloudSync(SipdService.hasPendingLocalChanges());
+    if (syncHideTimerRef.current) {
+      window.clearTimeout(syncHideTimerRef.current);
+    }
+    syncHideTimerRef.current = window.setTimeout(() => {
+      setSyncProgress(null);
+      syncHideTimerRef.current = null;
+    }, delayMs);
+  };
+
+  const reloadData = async (skipBackgroundPull = false) => {
     setIsLoading(true);
     try {
-      const res = await SipdService.loadSipdDataset();
+      const res = await SipdService.loadSipdDataset({ skipBackgroundPull });
       setUniqueRows(res.uniqueRows);
       setAllCsvRows(res.allRows);
       setUploadedCsvMeta(getUploadedSipdMeta());
+      setHasPendingCloudSync(SipdService.hasPendingLocalChanges());
     } catch {
       onShowToast('error', 'Gagal memuat referensi Kode SIPD.');
     } finally {
@@ -115,28 +146,50 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
   useEffect(() => {
     void reloadData();
     const unsub = SipdService.subscribeToSipdCloud(() => {
-      void reloadData();
+      void reloadData(true);
     });
     return () => {
       unsub();
+      if (syncHideTimerRef.current) {
+        window.clearTimeout(syncHideTimerRef.current);
+      }
     };
   }, []);
 
   const handleManualSyncSipdCloud = async () => {
     if (isSyncingSipdCloud) return;
     setIsSyncingSipdCloud(true);
+    handleSyncProgress({
+      phase: 'auth',
+      percent: 5,
+      current: 0,
+      total: 1,
+      message: 'Memulai sinkronisasi Cloud Firestore...',
+    });
     try {
-      const res = await SipdService.syncWithCloud();
-      await reloadData();
-      if (res.direction === 'pushed') {
+      const res = await SipdService.syncWithCloud(handleSyncProgress, {
+        forcePushIfAdmin: userRole === 'ADMIN',
+      });
+      await reloadData(true);
+      if (!res.success) {
+        onShowToast(
+          'error',
+          res.error || 'Gagal menyinkronkan Kode SIPD dengan Cloud Firestore.'
+        );
+      } else if (res.direction === 'pushed') {
         onShowToast(
           'success',
-          `Berhasil mengunggah & menyinkronkan ${formatNumber(res.count)} Kode SIPD ke Cloud Firestore (optimis-97d75).`
+          `Berhasil mengunggah & menyinkronkan ${formatNumber(res.count)} Kode SIPD ke Cloud Firestore.`
         );
       } else if (res.direction === 'pulled') {
         onShowToast(
           'success',
-          `Berhasil menarik ${formatNumber(res.count)} Kode SIPD dari Cloud Firestore (optimis-97d75).`
+          `Berhasil menarik ${formatNumber(res.count)} Kode SIPD terbaru dari Cloud Firestore.`
+        );
+      } else if (res.direction === 'up_to_date') {
+        onShowToast(
+          'success',
+          `Data Kode SIPD sudah sinkron dengan Cloud Firestore (${formatNumber(res.count)} Kode SIPD).`
         );
       } else {
         onShowToast(
@@ -145,9 +198,17 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
         );
       }
     } catch {
+      handleSyncProgress({
+        phase: 'error',
+        percent: 100,
+        current: 0,
+        total: 1,
+        message: 'Terjadi kesalahan saat menyinkronkan ke Cloud Firestore.',
+      });
       onShowToast('error', 'Gagal menyinkronkan Kode SIPD dengan Cloud Firestore.');
     } finally {
       setIsSyncingSipdCloud(false);
+      finishSyncProgressDisplay();
     }
   };
 
@@ -513,7 +574,9 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
       return;
     }
 
-    SipdService.saveSipdItem({
+    const isEditing = Boolean(editingItem);
+    const savedCode = formKodeSubKegiatan.trim();
+    const payload = {
       sipd_id: editingItem?.sipd_id || null,
       nama_urusan: formNamaUrusan,
       kode_skpd: formKodeSkpd,
@@ -528,52 +591,145 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
       nama_kegiatan: formNamaKegiatan,
       kode_sub_kegiatan: formKodeSubKegiatan,
       nama_sub_kegiatan: formNamaSubKegiatan,
-    });
+    };
 
     setIsFormModalOpen(false);
-    await reloadData();
-    onShowToast(
-      'success',
-      editingItem
-        ? `Kode SIPD "${formKodeSubKegiatan}" berhasil diperbarui.`
-        : `Kode SIPD baru "${formKodeSubKegiatan}" berhasil ditambahkan.`
-    );
+    setIsSyncingSipdCloud(true);
+    handleSyncProgress({
+      phase: 'auth',
+      percent: 5,
+      current: 0,
+      total: 1,
+      message: isEditing
+        ? `Menyimpan perubahan "${savedCode}" ke Cloud Firestore...`
+        : `Menyimpan Kode SIPD baru "${savedCode}" ke Cloud Firestore...`,
+    });
+
+    try {
+      const saveRes = await SipdService.saveSipdItem(payload, handleSyncProgress);
+      await reloadData(true);
+      if (saveRes.cloudSynced) {
+        onShowToast(
+          'success',
+          isEditing
+            ? `Kode SIPD "${savedCode}" berhasil diperbarui & tersimpan di Cloud Firestore.`
+            : `Kode SIPD baru "${savedCode}" berhasil ditambahkan & tersimpan di Cloud Firestore.`
+        );
+      } else {
+        onShowToast(
+          'error',
+          `Kode SIPD "${savedCode}" tersimpan lokal, namun gagal sinkron ke Cloud. Klik "Sinkronkan Cloud" untuk mencoba lagi.`
+        );
+      }
+    } finally {
+      setIsSyncingSipdCloud(false);
+      finishSyncProgressDisplay();
+    }
   };
 
   const handleConfirmDelete = async () => {
     if (!deletingItem) return;
-    SipdService.deleteSipdItem(deletingItem.sipd_id);
+    const targetId = deletingItem.sipd_id;
     const code = deletingItem.kode_sub_kegiatan;
     setDeletingItem(null);
-    await reloadData();
-    onShowToast('success', `Kode SIPD "${code}" berhasil dihapus dari daftar.`);
+    setIsSyncingSipdCloud(true);
+    handleSyncProgress({
+      phase: 'auth',
+      percent: 5,
+      current: 0,
+      total: 1,
+      message: `Menghapus "${code}" & menyinkronkan ke Cloud Firestore...`,
+    });
+    try {
+      const delRes = await SipdService.deleteSipdItem(targetId, handleSyncProgress);
+      await reloadData(true);
+      if (delRes.cloudSynced) {
+        onShowToast('success', `Kode SIPD "${code}" berhasil dihapus & disinkronkan ke Cloud.`);
+      } else {
+        onShowToast(
+          'error',
+          `Kode SIPD "${code}" dihapus lokal, namun gagal sinkron ke Cloud. Klik "Sinkronkan Cloud" untuk mencoba lagi.`
+        );
+      }
+    } finally {
+      setIsSyncingSipdCloud(false);
+      finishSyncProgressDisplay();
+    }
   };
 
   const handleImportFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setIsSyncingSipdCloud(true);
+    handleSyncProgress({
+      phase: 'checking',
+      percent: 4,
+      current: 0,
+      total: 1,
+      message: `Memproses file "${file.name}"...`,
+    });
     try {
-      const { importedCount, totalRawRows } = await SipdService.importFromFile(file, 'replace');
-      await reloadData();
+      const { importedCount, totalRawRows, cloudSynced } = await SipdService.importFromFile(
+        file,
+        'replace',
+        handleSyncProgress
+      );
+      await reloadData(true);
       if (importedCount > 0) {
-        onShowToast(
-          'success',
-          `Berhasil memperbarui Master Kode SIPD dari "${file.name}" (${formatNumber(totalRawRows)} baris CSV · ${formatNumber(importedCount)} Sub Kegiatan unik).`
-        );
+        if (cloudSynced) {
+          onShowToast(
+            'success',
+            `Berhasil memperbarui & menyinkronkan Master Kode SIPD ke Cloud dari "${file.name}" (${formatNumber(totalRawRows)} baris · ${formatNumber(importedCount)} Sub Kegiatan unik).`
+          );
+        } else {
+          onShowToast(
+            'error',
+            `Master Kode SIPD terbaca (${formatNumber(importedCount)} unik), namun gagal unggah ke Cloud. Klik "Sinkronkan Cloud" untuk mencoba lagi.`
+          );
+        }
       } else {
         onShowToast('error', 'Tidak ditemukan baris Kode SIPD yang valid pada file tersebut.');
       }
     } catch {
+      handleSyncProgress({
+        phase: 'error',
+        percent: 100,
+        current: 0,
+        total: 1,
+        message: 'Gagal membaca file CSV/Excel Kode SIPD.',
+      });
       onShowToast('error', 'Gagal membaca file CSV/Excel Kode SIPD.');
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
+      setIsSyncingSipdCloud(false);
+      finishSyncProgressDisplay();
     }
   };
 
   const handleResetCustom = async () => {
-    SipdService.resetCustomChanges();
-    await reloadData();
-    onShowToast('success', 'Data Kode SIPD berhasil di-0-kan (dikosongkan).');
+    setIsSyncingSipdCloud(true);
+    handleSyncProgress({
+      phase: 'cleaning',
+      percent: 10,
+      current: 0,
+      total: 1,
+      message: 'Mengosongkan data Kode SIPD di perangkat & Cloud Firestore...',
+    });
+    try {
+      const res = await SipdService.resetCustomChanges(handleSyncProgress);
+      await reloadData(true);
+      if (res.cloudSynced) {
+        onShowToast('success', 'Data Kode SIPD berhasil di-0-kan (dikosongkan) di perangkat & Cloud.');
+      } else {
+        onShowToast(
+          'error',
+          'Data Kode SIPD di-0-kan lokal, namun gagal sinkron ke Cloud. Klik "Sinkronkan Cloud".'
+        );
+      }
+    } finally {
+      setIsSyncingSipdCloud(false);
+      finishSyncProgressDisplay();
+    }
   };
 
   const handleResetFilters = () => {
@@ -655,7 +811,8 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
               <button
                 type="button"
                 onClick={handleOpenAddModal}
-                className="px-4 py-2.5 rounded-xl bg-white text-[#047857] hover:bg-emerald-50 text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition-all cursor-pointer whitespace-nowrap shrink-0"
+                disabled={isSyncingSipdCloud}
+                className="px-4 py-2.5 rounded-xl bg-white text-[#047857] hover:bg-emerald-50 text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
               >
                 <Plus className="w-4 h-4 shrink-0" />
                 <span>Tambah Kode SIPD</span>
@@ -665,7 +822,8 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0"
+              disabled={isSyncingSipdCloud}
+              className="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
               title="Lampirkan / Unggah file CSV atau Excel Kode SIPD terbaru"
             >
               <Upload className="w-4 h-4 shrink-0" />
@@ -691,11 +849,23 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
               type="button"
               onClick={handleManualSyncSipdCloud}
               disabled={isSyncingSipdCloud}
-              className="px-3.5 py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-100 text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
-              title="Sinkronkan data Kode SIPD antara browser ini dan Cloud Firestore (optimis-97d75) untuk Vercel"
+              className={`px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-70 whitespace-nowrap shrink-0 ${
+                hasPendingCloudSync && !isSyncingSipdCloud
+                  ? 'bg-amber-400/35 hover:bg-amber-400/45 border-amber-200 text-white shadow-xs'
+                  : 'bg-amber-400/20 hover:bg-amber-400/30 border-amber-300/40 text-amber-100'
+              }`}
+              title="Sinkronkan data Kode SIPD antara perangkat ini dan Cloud Firestore"
             >
               <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${isSyncingSipdCloud ? 'animate-spin' : ''}`} />
-              <span>{isSyncingSipdCloud ? 'Menyinkronkan...' : 'Sinkronkan Cloud'}</span>
+              <span>
+                {isSyncingSipdCloud && syncProgress
+                  ? `Menyinkronkan... (${syncProgress.percent}%)`
+                  : isSyncingSipdCloud
+                  ? 'Menyinkronkan...'
+                  : hasPendingCloudSync
+                  ? 'Sinkronkan Cloud (Perlu Sync)'
+                  : 'Sinkronkan Cloud'}
+              </span>
             </button>
 
             <button
@@ -747,7 +917,8 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
               <button
                 type="button"
                 onClick={handleResetCustom}
-                className="px-3 py-2 rounded-xl bg-rose-500/25 hover:bg-rose-500/40 border border-rose-300/40 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                disabled={isSyncingSipdCloud}
+                className="px-3 py-2 rounded-xl bg-rose-500/25 hover:bg-rose-500/40 border border-rose-300/40 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
                 title="Kosongkan / 0-kan Seluruh Data Kode SIPD"
               >
                 <Trash2 className="w-3.5 h-3.5 shrink-0" />
@@ -756,6 +927,80 @@ export const KodeSipdView: React.FC<KodeSipdViewProps> = ({
             )}
           </div>
         </div>
+
+        {/* BAR PROGRES LOADING SINKRONISASI CLOUD FIRESTORE */}
+        <AnimatePresence>
+          {syncProgress && (
+            <motion.div
+              initial={{ opacity: 0, height: 0, marginTop: 0 }}
+              animate={{ opacity: 1, height: 'auto', marginTop: 14 }}
+              exit={{ opacity: 0, height: 0, marginTop: 0 }}
+              transition={{ duration: 0.2 }}
+              className="relative z-10 overflow-hidden"
+            >
+              <div
+                className={`rounded-2xl p-3.5 sm:p-4 border backdrop-blur-xs space-y-2.5 ${
+                  syncProgress.phase === 'error'
+                    ? 'bg-rose-950/45 border-rose-300/40 text-rose-50'
+                    : syncProgress.phase === 'done'
+                    ? 'bg-emerald-950/40 border-emerald-300/45 text-emerald-50'
+                    : 'bg-slate-950/35 border-white/25 text-white'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {syncProgress.phase === 'done' ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
+                    ) : syncProgress.phase === 'error' ? (
+                      <AlertCircle className="w-4 h-4 text-rose-300 shrink-0" />
+                    ) : (
+                      <Cloud className="w-4 h-4 text-amber-300 animate-pulse shrink-0" />
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold leading-snug truncate">
+                        {syncProgress.phase === 'done'
+                          ? 'Sinkronisasi Cloud Firestore Selesai'
+                          : syncProgress.phase === 'error'
+                          ? 'Sinkronisasi Cloud Terkendala'
+                          : 'Sedang Menyinkronkan Kode SIPD ke Cloud Firestore'}
+                      </p>
+                      <p className="text-[11px] text-white/80 leading-snug">
+                        {syncProgress.message}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {syncProgress.total > 1 && syncProgress.phase === 'pushing' && (
+                      <span className="text-[11px] font-mono-tabular font-semibold px-2 py-0.5 rounded-lg bg-white/15 text-white/90">
+                        Paket {syncProgress.current}/{syncProgress.total}
+                      </span>
+                    )}
+                    <span className="text-xs font-mono-tabular font-extrabold px-2.5 py-0.5 rounded-lg bg-white/20 text-white">
+                      {syncProgress.percent}%
+                    </span>
+                  </div>
+                </div>
+
+                {/* Progress Bar */}
+                <div className="w-full h-2.5 rounded-full bg-white/20 overflow-hidden">
+                  <motion.div
+                    initial={{ width: '0%' }}
+                    animate={{ width: `${Math.max(4, Math.min(100, syncProgress.percent))}%` }}
+                    transition={{ duration: 0.28, ease: 'easeOut' }}
+                    className={`h-full rounded-full ${
+                      syncProgress.phase === 'error'
+                        ? 'bg-rose-400'
+                        : syncProgress.phase === 'done'
+                        ? 'bg-emerald-300'
+                        : 'bg-gradient-to-r from-amber-300 via-emerald-300 to-teal-200'
+                    }`}
+                  />
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* 4 KARTU STATISTIK RINGKAS KODE SIPD (Animasi Hover Lift Dashboard V18) */}

@@ -183,6 +183,7 @@ export type NavTab =
   | 'dashboard'
   | 'matriks'
   | 'verifikasi'
+  | 'rekapitulasi-opd'
   | 'laporan-export'
   | 'kode-sipd'
   | 'manajemen-user'

@@ -23,6 +23,7 @@ import {
   Calendar,
   BookOpen,
   Info,
+  Landmark,
 } from 'lucide-react';
 import {
   AuditLog,
@@ -39,6 +40,7 @@ import { DatabaseService } from './services/databaseService';
 import { DashboardView } from './components/DashboardView';
 import { MatriksTableView } from './components/MatriksTableView';
 import { VerificationView } from './components/VerificationView';
+import { RekapitulasiOpdView } from './components/RekapitulasiOpdView';
 import { ReportsExportView } from './components/ReportsExportView';
 import { SystemGovernanceView } from './components/SystemGovernanceView';
 import { UserManagementView } from './components/UserManagementView';
@@ -110,6 +112,7 @@ export default function App() {
   const [isInputModalOpen, setIsInputModalOpen] = useState(false);
   const [editingMatrixRow, setEditingMatrixRow] = useState<EnrichedMatrixRow | null>(null);
   const [prefillSipdItem, setPrefillSipdItem] = useState<KodeSipdItem | null>(null);
+  const [matriksInitialOpdFilter, setMatriksInitialOpdFilter] = useState<string | null>(null);
 
   // State UI (Sidebar Show/Hide, Dropdown Profil, Dropdown Notifikasi, Skeleton, Toast)
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
@@ -598,6 +601,12 @@ export default function App() {
             shortLabel: 'Verifikasi',
             icon: <ShieldCheck className="w-5 h-5 shrink-0" />,
           },
+          {
+            id: 'rekapitulasi-opd' as NavTab,
+            label: 'Rekapitulasi per OPD',
+            shortLabel: 'Rekap OPD',
+            icon: <Landmark className="w-5 h-5 shrink-0" />,
+          },
         ]
       : []),
     {
@@ -651,6 +660,7 @@ export default function App() {
       if (activeTab === 'dashboard') return 'Dashboard';
       if (activeTab === 'matriks') return 'Data Matriks';
       if (activeTab === 'verifikasi') return 'Verifikasi';
+      if (activeTab === 'rekapitulasi-opd') return 'Rekapitulasi per OPD';
       if (activeTab === 'laporan-export') return 'Laporan';
       if (activeTab === 'pengaturan-periode') return 'Pengaturan Periode';
       if (activeTab === 'audit-log') return 'Riwayat';
@@ -1311,6 +1321,8 @@ export default function App() {
                   }}
                   onImportExcelRows={handleImportExcelRows}
                   onShowToast={showToast}
+                  initialOpdFilter={matriksInitialOpdFilter}
+                  onConsumeInitialOpdFilter={() => setMatriksInitialOpdFilter(null)}
                 />
               )}
 
@@ -1322,6 +1334,20 @@ export default function App() {
                   selectedSemester={activeSemesterNum}
                   userRole={userRole}
                   onVerifySemester={handleVerifySemester}
+                />
+              )}
+
+              {activeTab === 'rekapitulasi-opd' && userRole === 'ADMIN' && (
+                <RekapitulasiOpdView
+                  rows={allRowsForRecap}
+                  allOpds={allOpds}
+                  activePeriode={activePeriode}
+                  selectedSemesterFilter={selectedSemesterFilter}
+                  onChangeSemesterFilter={setSelectedSemesterFilter}
+                  onOpenOpdMatrix={(opdId) => {
+                    setMatriksInitialOpdFilter(opdId);
+                    handleSelectTab('matriks');
+                  }}
                 />
               )}
 

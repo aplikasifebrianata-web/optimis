@@ -1150,7 +1150,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 )}
                 <button
                   type="button"
-                  onClick={() => onNavigateTab('matriks')}
+                  onClick={() =>
+                    onNavigateTab(userRole === 'ADMIN' ? 'rekapitulasi-opd' : 'matriks')
+                  }
                   className="text-xs font-semibold text-[#059669] hover:text-[#047857] hover:underline flex items-center gap-1 cursor-pointer"
                 >
                   <span>Lihat Semua</span>

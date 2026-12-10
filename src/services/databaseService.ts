@@ -987,7 +987,7 @@ export class DatabaseService {
         saveTable(STORAGE_KEYS.AUDIT, items, true);
       }
 
-      await SipdService.syncWithCloud();
+      await SipdService.pullFromCloudOnly();
 
       this.setLastSyncTimestamp(new Date().toISOString());
       notifyRealtimeChannel(STORAGE_KEYS.LAST_SYNC_AT);
