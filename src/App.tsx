@@ -48,6 +48,8 @@ import { KodeSipdView } from './components/KodeSipdView';
 import { InformationView } from './components/InformationView';
 import { LoginView } from './components/LoginView';
 import { MatrixInputModal } from './components/MatrixInputModal';
+import { LiveChatWidget } from './components/LiveChatWidget';
+import { LiveChatService } from './services/liveChatService';
 import { DashboardSkeleton } from './components/ui/SkeletonLoader';
 import {
   BloraShieldLogo,
@@ -354,6 +356,9 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    if (currentUser) {
+      void LiveChatService.upsertPresence(currentUser, activeOpd, false);
+    }
     DatabaseService.setSessionUser(null);
     setProfileMenuOpen(false);
     setNotifMenuOpen(false);
@@ -1554,8 +1559,15 @@ export default function App() {
         onSave={handleSaveMatrixModal}
       />
 
-      {/* Notifikasi Toast Sukses & Gagal dengan Transisi Halus (Di HP naik di atas Floating Dock) */}
-      <div className="fixed bottom-24 md:bottom-5 right-3 sm:right-5 left-3 sm:left-auto z-50 flex flex-col gap-2 max-w-sm w-auto sm:w-full pointer-events-none">
+      {/* WIDGET GRUP DISKUSI LIVE CHAT & STATUS ONLINE/OFFLINE INSTANSI (POJOK KANAN BAWAH) */}
+      <LiveChatWidget
+        currentUser={currentUser}
+        activeOpd={activeOpd}
+        allOpds={allOpds}
+      />
+
+      {/* Notifikasi Toast Sukses & Gagal dengan Transisi Halus (Naik di atas Floating Dock & Tombol Live Chat) */}
+      <div className="fixed bottom-40 md:bottom-20 right-3 sm:right-5 left-3 sm:left-auto z-50 flex flex-col gap-2 max-w-sm w-auto sm:w-full pointer-events-none">
         <AnimatePresence>
           {toasts.map((t) => (
             <motion.div
